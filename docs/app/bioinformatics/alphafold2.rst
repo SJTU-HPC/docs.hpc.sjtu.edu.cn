@@ -465,7 +465,7 @@ ParaFold1.0脚本
 
     singularity run --nv /lustre/share/img/ai/fold.sif \
     ./run_alphafold.sh \
-    -d /scratch/share/AlphaFold/data \
+    -d /lustre/share/scidata/ParaFold/data \
     -o output \
     -p monomer_ptm \
     -i input/GA98.fasta \
@@ -489,7 +489,7 @@ ParaFold2.0示例脚本
 
     singularity run --nv /lustre/share/img/ai/parafold2.sif \
     /app/ParallelFold/run_alphafold.sh \
-    -d /scratch/share/AlphaFold/data \
+    -d /lustre/share/scidata/ParaFold/data \
     -o output \
     -p monomer_ptm \
     -i /app/ParallelFold/input/mono_set1/GA98.fasta \
