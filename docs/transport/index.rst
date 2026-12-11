@@ -6,11 +6,7 @@
    :maxdepth: 1
 
    datashare
-   transportsolution
-   transportmethod
-   archiveusage
-   transportskills
-   offlinemigration
+   hpc_harbour
    remoteaccessdata
    faq
    scidatausage
@@ -82,12 +78,12 @@ vault冷存储系统               /vault      17.28 PB                   HDD   
 
 **场景一：将数据从用户本地传输到 Pi 2.0 集群，再提交作业处理数据**
 
-1. 用户从本地终端，使用 scp/rsync 等命令向 data 传输节点发起数据传输
+1. 用户从数据传输平台发起传输任务
 2. 用户登录 Pi 2.0 登录节点，此时可以访问到之前传输的数据，然后用户提交 Slurm 作业
 
 可以参考：
 
-* :ref:`transportmethod`
+* :ref:`hpc_harbour`
 * :ref:`remoteaccessdata`
 
 **场景二：使用全闪存文件系统作为临时目录**
@@ -99,17 +95,7 @@ vault冷存储系统               /vault      17.28 PB                   HDD   
 
 * `如何使用全闪存文件系统 <https://docs.hpc.sjtu.edu.cn/system/filesystem.html#id7>`_
 
-**场景三：将 Lustre 文件系统中不常用的数据迁移到冷存储**
-
-1. 用户登录到 data 传输节点，通过 ``rsync`` 等命令向冷存储迁移数据
-2. 通过数据校验，确认数据完整迁移到了冷存储
-3. 清理原文件，释放存储空间
-
-可以参考：
-
-* :ref:`archiveusage`
-
-**场景四：将数据集发布在科学数据平台**
+**场景三：将数据集发布在科学数据平台**
 
 `科学数据平台 <https://scidata.sjtu.edu.cn>`_ 致力打造科学数据全生命周期管理平台，具有发布数据、共享数据、下载公共数据功能的数据平台，您可以将公开数据集发布在平台上。
 
