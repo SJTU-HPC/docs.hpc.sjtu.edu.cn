@@ -84,7 +84,7 @@ HPL（The High-Performance Linpack Benchmark）是测试高性能计算集群系
 
 在 ``runme_intel64_dynamic`` 中将 ``MPI_PROC_NUM`` 设为 4，确认 ``MPI_PER_NODE`` 为 2。
 
-Intel 2021.4.0 的启动脚本通过 ``tee` 保存输出，默认即使 ``mpirun`` 失败也可能打印 ``Done``。两个 Intel 示例均用 ``bash -e -o pipefail`` 调用脚本，以便将启动失败传给作业系统。脚本会将环境变量追加到 ``xhpl_intel64_dynamic_outputs.txt``。请使用独立工作目录，分享日志前检查并移除敏感信息。
+Intel 2021.4.0 的启动脚本通过 ``tee`` 保存输出，默认即使 ``mpirun`` 失败也可能打印 ``Done``。两个 Intel 示例均用 ``bash -e -o pipefail`` 调用脚本，以便将启动失败传给作业系统。脚本会将环境变量追加到 ``xhpl_intel64_dynamic_outputs.txt``。请使用独立工作目录，分享日志前检查并移除敏感信息。
 
 .. code:: bash
 
