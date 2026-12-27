@@ -336,7 +336,7 @@ CalculiX使用说明
 
 .. code::
         
-  srun -p small -n 1 --pty /bin/bash
+  srun -p cpu -n 1 --pty /bin/bash
   module load miniconda3/4.8.2
   conda create --name calculix_test
   source  activate calculix_test
@@ -358,7 +358,7 @@ CalculiX使用说明
   #!/bin/bash
   
   #SBATCH --job-name=calculixtest      
-  #SBATCH --partition=small    
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=1     
   #SBATCH -n 1                     
   #SBATCH --output=%j.out

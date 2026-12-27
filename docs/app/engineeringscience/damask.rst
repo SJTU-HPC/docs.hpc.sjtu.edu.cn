@@ -31,7 +31,7 @@ DAMASK 是一个统一的多物理晶体塑性模拟包。连续体力学边值�
 
 .. code:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3
    source activate
    conda create -n damask python=3.8.18

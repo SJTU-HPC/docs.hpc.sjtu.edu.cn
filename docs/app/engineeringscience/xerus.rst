@@ -16,7 +16,7 @@ The focus of development was the simple usability and adaptibility to any settin
 
 .. code:: console
     
-    $ srun -p cpu -n 8 --pty /bin/bash
+    $ srun -p cpu -N 1 -n 1 -c 8 --pty /bin/bash
     $ module load miniconda3
     $ conda create -n xerus python=3.7
     $ source activate xerus

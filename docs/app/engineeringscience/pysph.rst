@@ -21,7 +21,7 @@ PySPH使用说明
 
 .. code::
         
-  srun -p 64c512g -n 4 --pty /bin/bash
+  srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
   module load miniconda3/4.10.3
   conda create --name pysph_test
   conda activate pysph_test
@@ -76,7 +76,7 @@ PySPH使用说明
 
 .. code::
         
-  srun -p small -n 4 --pty /bin/bash
+  srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
   module load miniconda3/4.8.2
   conda create --name pysph_test
   conda activate pysph_test

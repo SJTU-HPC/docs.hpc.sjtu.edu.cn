@@ -57,7 +57,7 @@ conda安装gmx_MMPBSA
 
 .. code:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/22.11.1
    source activate
    conda env create -n gmxMMPBSA --file env.yml
