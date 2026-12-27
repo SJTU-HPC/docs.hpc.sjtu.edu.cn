@@ -38,12 +38,14 @@ ABINIT可以计算具有任何化学成分的分子、纳米结构和固体，�
 
 .. code:: bash
 
-   mkdir ~/abinit && cd ~/abinit
-   cp -r /dssg/share/sample/abinit/abinit-9.6.2.tar.gz ./
-   tar xf abinit-9.6.2.tar.gz
+   mkdir ~/abinit && cd ~/abinit && \
+       tar xf /dssg/share/sample/abinit/abinit-9.6.2.tar.gz && \
+       cp abinit-9.6.2/tests/tutorial/Input/tbs_1.abi .
 
 运行脚本
 ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+在 ``~/abinit`` 目录下提交脚本。保留解压后的目录，输入文件会通过 ``ABI_PSPDIR`` 查找赝势。以下算例使用 4 个 MPI 进程，每个进程 1 个线程。
 
 .. code:: bash
 
@@ -51,8 +53,7 @@ ABINIT可以计算具有任何化学成分的分子、纳米结构和固体，�
    #SBATCH --job-name=abinit
    #SBATCH --partition=64c512g 
    #SBATCH -N 1
-   #SBATCH --ntasks-per-node=64
-   #SBATCH --exclusive
+   #SBATCH -n 4
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    export ABI_HOME=~/abinit/abinit-9.6.2
@@ -60,7 +61,8 @@ ABINIT可以计算具有任何化学成分的分子、纳米结构和固体，�
    export ABI_PSPDIR=$ABI_TESTS/Psps_for_tests/
    module load abinit
    module load openmpi/4.1.1-gcc-8.3.1 
-   mpirun -np 8 abinit tbs_1.abi
+   export OMP_NUM_THREADS=1
+   mpirun -np "$SLURM_NTASKS" abinit tbs_1.abi
 
 
 运行结果如下所示：
