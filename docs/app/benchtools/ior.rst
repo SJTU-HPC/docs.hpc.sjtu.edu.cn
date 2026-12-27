@@ -43,13 +43,13 @@ IOR使用以下参数顺序写入数据：
 -  blockSize (-b)
 -  transferSize (-t)
 -  segmentCount (-s)
--  numTasks (-n)
+-  numTasks (``-N``，大写；小写 ``-n`` 是 HDF5 的 noFill 选项)
 
 用图表来说明：
 
 .. image:: ../../img/ior1.png
 
-这四个参数是开始使用 IOR 所需的全部。然而，单纯地运行 IOR 通常会给出令人失望的结果。 
+默认情况下，IOR 使用启动的全部 MPI 进程。每轮写入量等于每段每进程的块大小（``-b``）乘以段数（``-s``）和参与测试的进程数。请在独立的空目录中测试，避免 IOR 删除或覆盖已有的同名测试文件。
 
 例如，在Pi集群上运行单节点 IOR 测试，总共写入10 GiB：
 
@@ -62,7 +62,7 @@ IOR使用以下参数顺序写入数据：
    #SBATCH -N 1
    #SBATCH --ntasks-per-node 40
    #SBATCH -p cpu
-   #SBATCH -exclusive
+   #SBATCH --exclusive
 
    module load gcc/9.2.0 openmpi/4.0.5-gcc-9.2.0 ior/3.3.0-gcc-9.2.0-openmpi-4.0.5
    mpirun -np 40 ior -t 1m -b 16m -s 16
@@ -81,7 +81,7 @@ IOR使用以下参数顺序写入数据：
    Max Write: 714.78 MiB/sec (749.50 MB/sec)
    Max Read:  58302.85 MiB/sec (61134.97 MB/sec)
 
-根据测试结果来看，每秒只能从 Lustre 文件系统中写入几百兆字节的数据，而 Lustre 文件系统的速度本应更大。使用(-FfilePerProcess=1 ) 选项
+根据测试结果来看，每秒只能向 Lustre 文件系统写入几百兆字节的数据，而 Lustre 文件系统的速度本应更大。使用 ``-F`` 选项
 从写入单个共享文件切换为每个进程一个文件，这会显着改变性能：
 
 作业脚本：
@@ -112,7 +112,7 @@ IOR使用以下参数顺序写入数据：
    Max Write: 10523.16 MiB/sec (11034.33 MB/sec)
    Max Read:  40792.97 MiB/sec (42774.53 MB/sec)
 
-可以看到写入的速度提升到11034.33 Mb/s，这在很大程度上是因为让每个 MPI
+可以看到写入的速度提升到11034.33 MB/s，这在很大程度上是因为让每个 MPI
 进程处理自己的文件可以消除因文件锁定而产生的任何争用。
 
 接下来使用多个节点进行IOR读写测试，在4个计算节点上同时执行文件I/O操作，以模拟并行应用程序在HPC环境中的文件读取和写入操作。
@@ -150,15 +150,9 @@ IOR使用以下参数顺序写入数据：
 页面缓存对基准测试的影响
 ------------------------
 
-真正发生的情况是，IOR 读取的数据实际上并不是来自Lustre，相反，文件的内容已经被缓存到计算节点的运行内存中，并且 IOR 能够直接从每个计算节点的 DRAM 中读取它们，因此 IOR 不是直接向 Lustre
-写入和读取数据，实际上主要是每个计算节点上的内存。
+写入后立即在同一节点读回数据时，读取可能命中客户端页缓存。此时读带宽可能远高于从 Lustre 重新读取数据的速度。
 
-有多种方法可以测量底层 Lustre 文件系统的读取性能。最粗略的方法是简单地写入比总页缓存容纳的数据更多的数据，以便在写入阶段完成时，文件的开头已经从缓存中逐出。例如，增加段数（-s）以写入更多数据。
-
-更好的选择是让每个节点上的 MPI 进程只读取它们未写入的数据。例如，在每节点 4 个进程的测试中，将 MPI 进程到块的映射移动 4 个，使每个节点 N 读取节点 N-1 写入的数据。
-
-由于页面缓存不在计算节点之间共享，因此以这种方式转移任务可确保每个 MPI 进程正在读取它未写入的数据。 IOR 提供了-C选项（reorderTasks）来执行此操作，它强制每个 MPI
-进程读取其相邻节点写入的数据。使用此选项运行 IOR 可提供更可靠的读取性能：
+在下面每节点 40 个进程的示例中，``-C`` 调整读回时的进程映射。若同一节点上的进程编号连续，默认偏移 40 个进程，使各节点读取其他节点写入的数据，减少本地缓存的影响。
 
 作业脚本：
 
@@ -187,16 +181,7 @@ IOR使用以下参数顺序写入数据：
    Max Write: 26350.48 MiB/sec (27630.49 MB/sec)
    Max Read:  13816.78 MiB/sec (14487.94 MB/sec)
 
-由于页面缓存，当写入已提交到内存而不是底层 Lustre
-文件系统时，页面缓存会向 IOR 发出写入完成的信号。
-
-为了解决页面缓存对写入性能的影响，我们可以在所有write()返回后立即发出fsync()调用，以强制刚刚写入的dirt
-page刷新到
-Lustre。包括fsync()完成所需的时间可以衡量数据写入页面缓存以及页面缓存写回
-Lustre 所需的时间。
-
-IOR 提供了另一个方便的选项-e ( fsync )
-来执行此操作。并且，再次使用此选项会改变性能测量：
+写入也受到缓存影响。对于这里的 POSIX 测试，``-e`` 让 IOR 在写入阶段结束时调用 ``fsync()``，将等待数据同步的时间计入测量。
 
 作业脚本：
 
@@ -225,12 +210,16 @@ IOR 提供了另一个方便的选项-e ( fsync )
    Max Write: 22509.46 MiB/sec (23602.88 MB/sec)
    Max Read:  14349.29 MiB/sec (15046.32 MB/sec)
 
-这样就对文件系统有了可信的带宽测量。 
+比较带宽时，请同时记录进程数、文件布局、缓存处理方式和同步选项。
 
-大规模IO测试
-~~~~~~~~~~~~~~~
+大规模 I/O 测试前的验证
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
-如果要对集群文件系统进行大规模的IO吞吐测试，可参考下面的作业脚本，该作业设置每个节点4个MPI进程，一共使用32个节点，blocksize设置为16m，transfersize设置为1m，segmentCount设置为4096，循环测试10000次。
+先用两个节点验证读写流程。下面的脚本在每个节点上启动 4 个 MPI 进程，只测试一轮。每个进程写入 ``16 MiB × 4 = 64 MiB``，合计写入 512 MiB，再读回 512 MiB。
+
+.. warning::
+
+   请先核对存储配额，并与平台确认大规模测试的时间和范围。按原大规模测试的设置（32 个节点，每节点 4 个进程，每进程 4096 段，每段 16 MiB），每轮写入 8 TiB、读回 8 TiB。若循环 10000 次，累计读写量可达 160000 TiB，会给共享存储带来很大压力。
 
 在思源一号上运行：
 ----------------------
@@ -239,10 +228,10 @@ IOR 提供了另一个方便的选项-e ( fsync )
 
    #!/bin/bash
    #SBATCH --job-name="iortest"
-   #SBATCH -N 32 
+   #SBATCH -N 2
+   #SBATCH -n 8
    #SBATCH --ntasks-per-node=4
    #SBATCH -p 64c512g
-   #SBATCH --exclusive
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
@@ -250,10 +239,7 @@ IOR 提供了另一个方便的选项-e ( fsync )
    export UCX_NET_DEVICES=mlx5_0:1
    export OMPI_MCA_btl=^openib
 
-   for i in {1..10000}
-   do
-       mpirun ior -t 1m -b 16m -s 4096 -F -C -e
-   done
+   mpirun -np "$SLURM_NTASKS" ior -t 1m -b 16m -s 4 -F -C -e
 
 在pi2.0集群上运行：
 ---------------------
@@ -262,19 +248,16 @@ IOR 提供了另一个方便的选项-e ( fsync )
 
    #!/bin/bash
    #SBATCH --job-name="iortest"
-   #SBATCH -N 32 
+   #SBATCH -N 2
+   #SBATCH -n 8
    #SBATCH --ntasks-per-node=4
    #SBATCH -p cpu
-   #SBATCH --exclusive
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
    module load gcc openmpi ior
 
-   for i in {1..10000}
-   do
-       mpirun ior -t 1m -b 16m -s 4096 -F -C -e
-   done
+   mpirun -np "$SLURM_NTASKS" ior -t 1m -b 16m -s 4 -F -C -e
 
 参考链接：
 
