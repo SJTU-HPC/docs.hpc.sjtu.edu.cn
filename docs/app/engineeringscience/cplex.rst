@@ -14,13 +14,19 @@ cplex安装以及使用说明
 
 |image2|
 
-2. 申请计算资源：
+2. 根据登录的集群选择一条命令申请计算资源。
 
-.. code::
+思源一号：
 
-    srun -p 64c512g -n 4 --pty /bin/bash (思源一号)
-    或者
-    srun -p cpu -N 1 --ntasks-per-node 40  --exclusive  --pty /bin/bash  (pi2.0)
+.. code:: bash
+
+    srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
+
+π2.0：
+
+.. code:: bash
+
+    srun -p cpu -N 1 -n 1 -c 40 --exclusive --pty /bin/bash
 
 
 3. 加载所需模块：
@@ -42,7 +48,7 @@ cplex安装以及使用说明
 
 .. code::
 
-    chmod 777 cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin
+    chmod u+x cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin
     ./cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin
 
 
@@ -60,7 +66,7 @@ cplex安装以及使用说明
 
     export PATH=$PATH:~/cplex/cplex/bin/x86-64_linux:~/cplex/cpoptimizer/bin/x86-64_linux
     cd ~/cplex/cplex/examples/x86-64_linux/static_pic
-    make execute  -j
+    make execute -j 4
 
 8. 此时在终端中可得到如下结果：
 
