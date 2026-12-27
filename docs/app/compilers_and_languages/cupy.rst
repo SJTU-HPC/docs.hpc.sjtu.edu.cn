@@ -31,13 +31,15 @@ Cupy安装以及使用说明
 
 .. code::
 
-    srun -p 64c512g -n 10 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n cupytest
     source activate cupytest
     conda install -c conda-forge cupy
 
-3. 在该目录下创建如下测试文件test.py：
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
+
+3. 在该目录下创建如下测试文件test.py。以下示例的三个 NumPy 数组和三个 CuPy 数组在主机和 GPU 上各占约 2.4 GB，另需预留运行时开销。
 
 .. code::
 
@@ -52,10 +54,12 @@ Cupy安装以及使用说明
     end_time = time.time()
     print('numpy执行用时：',end_time - start_time)
 
+    cp.cuda.get_current_stream().synchronize()
     start_time1 = time.time()
     x3 = cp.ones((100,1000,1000))
     x4= 5*x3
     X5= x4*x4
+    cp.cuda.get_current_stream().synchronize()
     end_time1 = time.time()
     print('cupy执行用时：',end_time1 - start_time1)
 
@@ -77,7 +81,7 @@ Cupy安装以及使用说明
     #SBATCH --error=%j.err
 
     module load miniconda3
-    source activate cupytest
+    source activate cupytest || exit 1
 
     python3 test.py
 
@@ -87,12 +91,7 @@ Cupy安装以及使用说明
 
   sbatch cupytest.slurm
 
-6. 作业完成后在.out文件中可看到如下结果：
-
-.. code::
-
-    numpy执行用时： 0.5541410446166992
-    cupy执行用时： 0.3665752410888672
+6. 在 ``.out`` 文件中查看 NumPy 和 CuPy 的用时（秒）。GPU 运算是异步的，计时前后需等待当前流中的操作完成。本例用时包含数组分配等开销，首次运行还可能包含编译开销。
 
 
 
@@ -107,13 +106,13 @@ pi2.0上的Cupy
 
 .. code::
 
-    srun -p cpu -N 1 --ntasks-per-node 40    --pty /bin/bash
+    srun -p cpu -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n cupytest
     source activate cupytest
     conda install -c conda-forge cupy
 
-
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
 
 3. 此步骤和上文完全相同；
 4. 在该目录下创建如下作业提交脚本cupytest.slurm:
@@ -132,7 +131,7 @@ pi2.0上的Cupy
     #SBATCH --error=%j.err
 
     module load miniconda3
-    source activate cupytest
+    source activate cupytest || exit 1
 
     python3 test.py
 

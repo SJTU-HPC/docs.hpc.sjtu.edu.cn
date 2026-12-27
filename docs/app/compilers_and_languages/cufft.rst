@@ -31,6 +31,8 @@ cuFFT使用说明
     //Afterwards an inverse transform is performed on the computed frequency domain representation.
 
     #include <complex>
+    #include <cstdio>
+    #include <cstdlib>
     #include <iostream>
     #include <random>
     #include <vector>
@@ -44,8 +46,8 @@ cuFFT使用说明
     #define CUDA_RT_CALL(call)                                                     \
         {                                                                          \
             auto status = static_cast<cudaError_t>(call);                          \
-            if (status != cudaSuccess)                                             \
-                fprintf(stderr,                                                    \
+            if (status != cudaSuccess) {                                           \
+                std::fprintf(stderr,                                               \
                         "ERROR: CUDA RT call \"%s\" in line %d of file %s failed " \
                         "with "                                                    \
                         "%s (%d).\n",                                              \
@@ -54,14 +56,16 @@ cuFFT使用说明
                         __FILE__,                                                  \
                         cudaGetErrorString(status),                                \
                         status);                                                   \
+                return EXIT_FAILURE;                                               \
+            }                                                                      \
         }
 
-    // cufft API error chekcing
+    // cuFFT API error checking
     #define CUFFT_CALL(call)                                                     \
         {                                                                        \
             auto status = static_cast<cufftResult>(call);                        \
-            if (status != CUFFT_SUCCESS)                                         \
-                fprintf(stderr,                                                  \
+            if (status != CUFFT_SUCCESS) {                                         \
+                std::fprintf(stderr,                                               \
                         "ERROR: CUFFT call \"%s\" in line %d of file %s failed " \
                         "with "                                                  \
                         "code (%d).\n",                                          \
@@ -69,6 +73,8 @@ cuFFT使用说明
                         __LINE__,                                                \
                         __FILE__,                                                \
                         status);                                                 \
+                return EXIT_FAILURE;                                               \
+            }                                                                      \
         }
 
     int main(int argc, char *argv[])
@@ -99,8 +105,8 @@ cuFFT使用说明
 
         cufftComplex *d_data = nullptr;
 
-        CUFFT_CALL(cufftCreate(&plan));
-        CUFFT_CALL(cufftPlan1d(&plan, data.size(), CUFFT_C2C, batch_size));
+        // Each of the batch_size transforms operates on n complex numbers.
+        CUFFT_CALL(cufftPlan1d(&plan, n, CUFFT_C2C, batch_size));
 
         CUDA_RT_CALL(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
         CUFFT_CALL(cufftSetStream(plan, stream));
@@ -128,7 +134,7 @@ cuFFT使用说明
         std::printf("=====\n");
 
         /* free resources */
-        CUDA_RT_CALL(cudaFree(d_data))
+        CUDA_RT_CALL(cudaFree(d_data));
 
         CUFFT_CALL(cufftDestroy(plan));
 
@@ -159,8 +165,7 @@ cuFFT使用说明
     module load cuda/11.5.0
     module load gcc/11.2.0
 
-    nvcc cuFFTtest.cu -o cuFFTtest -lcufft
-    ./cuFFTtest
+    nvcc cuFFTtest.cu -o cuFFTtest -lcufft && ./cuFFTtest
 
 4. 使用如下命令提交作业：
 
@@ -168,7 +173,7 @@ cuFFT使用说明
 
   sbatch cuFFTtest.slurm
 
-5. 作业完成后在.out文件中可看到如下结果：
+5. 检查输出。这里每批变换的长度为 8，共 2 批。cuFFT 的正变换和逆变换均未归一化，因此每个输出值应约为原输入值的 8 倍。下列数值为理论值，实际输出可能有浮点误差。
 
 .. code::
 
@@ -191,22 +196,22 @@ cuFFT使用说明
     15.000000 + -15.000000j
     =====
     Output array:
-    0.000004 + 0.000000j
-    16.000015 + -16.000004j
-    32.000004 + -32.000004j
-    48.000004 + -48.000004j
+    0.000000 + 0.000000j
+    8.000000 + -8.000000j
+    16.000000 + -16.000000j
+    24.000000 + -24.000000j
+    32.000000 + -32.000000j
+    40.000000 + -40.000000j
+    48.000000 + -48.000000j
+    56.000000 + -56.000000j
     64.000000 + -64.000000j
-    80.000000 + -80.000008j
-    96.000000 + -96.000015j
-    112.000015 + -112.000000j
-    128.000000 + -128.000000j
-    144.000000 + -144.000000j
-    160.000000 + -160.000000j
-    176.000000 + -176.000000j
-    192.000000 + -192.000000j
-    208.000000 + -208.000000j
-    224.000000 + -223.999985j
-    239.999985 + -240.000000j
+    72.000000 + -72.000000j
+    80.000000 + -80.000000j
+    88.000000 + -88.000000j
+    96.000000 + -96.000000j
+    104.000000 + -104.000000j
+    112.000000 + -112.000000j
+    120.000000 + -120.000000j
     =====
 
 
@@ -240,8 +245,7 @@ pi2.0上的cuFFT
     module load cuda/11.6.2-gcc-8.3.0
     module load gcc/8.3.0
 
-    nvcc cuFFTtest.cu -o cuFFTtest -lcufft
-    ./cuFFTtest
+    nvcc cuFFTtest.cu -o cuFFTtest -lcufft && ./cuFFTtest
 
 4. 使用如下命令提交作业：
 
@@ -249,7 +253,7 @@ pi2.0上的cuFFT
 
   sbatch cuFFTtest.slurm
 
-5. 作业完成后在.out文件中可看到如下结果：
+5. 检查输出。这里每批变换的长度为 8，共 2 批。cuFFT 的正变换和逆变换均未归一化，因此每个输出值应约为原输入值的 8 倍。下列数值为理论值，实际输出可能有浮点误差。
 
 .. code::
 
@@ -272,22 +276,22 @@ pi2.0上的cuFFT
     15.000000 + -15.000000j
     =====
     Output array:
-    0.000004 + 0.000000j
-    16.000015 + -16.000004j
-    32.000004 + -32.000004j
-    48.000004 + -48.000004j
+    0.000000 + 0.000000j
+    8.000000 + -8.000000j
+    16.000000 + -16.000000j
+    24.000000 + -24.000000j
+    32.000000 + -32.000000j
+    40.000000 + -40.000000j
+    48.000000 + -48.000000j
+    56.000000 + -56.000000j
     64.000000 + -64.000000j
-    80.000000 + -80.000008j
-    96.000000 + -96.000015j
-    112.000015 + -112.000000j
-    128.000000 + -128.000000j
-    144.000000 + -144.000000j
-    160.000000 + -160.000000j
-    176.000000 + -176.000000j
-    192.000000 + -192.000000j
-    208.000000 + -208.000000j
-    224.000000 + -223.999985j
-    239.999985 + -240.000000j
+    72.000000 + -72.000000j
+    80.000000 + -80.000000j
+    88.000000 + -88.000000j
+    96.000000 + -96.000000j
+    104.000000 + -104.000000j
+    112.000000 + -112.000000j
+    120.000000 + -120.000000j
     =====
 
 

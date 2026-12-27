@@ -91,6 +91,16 @@ cuSOLVER使用说明
         }
     }
 
+    #define CHECK_STATUS(call, expected)                                  \
+        do {                                                              \
+            const auto status = (call);                                   \
+            if (status != (expected)) {                                   \
+                std::fprintf(stderr, "%s failed (status %d)\n",           \
+                             #call, static_cast<int>(status));            \
+                return EXIT_FAILURE;                                      \
+            }                                                             \
+        } while (0)
+
     int main(int argc, char *argv[])
     {
         cusolverDnHandle_t cusolverH = NULL;
@@ -155,48 +165,53 @@ cuSOLVER使用说明
         printf("=====\n");
 
         /* step 1: create cusolver handle, bind a stream */
-        (cusolverDnCreate(&cusolverH));
+        CHECK_STATUS(cusolverDnCreate(&cusolverH), CUSOLVER_STATUS_SUCCESS);
 
-        (cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-        (cusolverDnSetStream(cusolverH, stream));
+        CHECK_STATUS(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking), cudaSuccess);
+        CHECK_STATUS(cusolverDnSetStream(cusolverH, stream), CUSOLVER_STATUS_SUCCESS);
 
         /* step 2: copy A to device */
-        (cudaMalloc(reinterpret_cast<void **>(&d_A), sizeof(double) * A.size()));
-        (cudaMalloc(reinterpret_cast<void **>(&d_B), sizeof(double) * B.size()));
-        (cudaMalloc(reinterpret_cast<void **>(&d_Ipiv), sizeof(int) * Ipiv.size()));
-        (cudaMalloc(reinterpret_cast<void **>(&d_info), sizeof(int)));
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_A), sizeof(double) * A.size()), cudaSuccess);
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_B), sizeof(double) * B.size()), cudaSuccess);
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_Ipiv), sizeof(int) * Ipiv.size()), cudaSuccess);
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_info), sizeof(int)), cudaSuccess);
 
-        (cudaMemcpyAsync(d_A, A.data(), sizeof(double) * A.size(), cudaMemcpyHostToDevice, stream));
-        (cudaMemcpyAsync(d_B, B.data(), sizeof(double) * B.size(), cudaMemcpyHostToDevice, stream));
+        CHECK_STATUS(cudaMemcpyAsync(d_A, A.data(), sizeof(double) * A.size(), cudaMemcpyHostToDevice, stream), cudaSuccess);
+        CHECK_STATUS(cudaMemcpyAsync(d_B, B.data(), sizeof(double) * B.size(), cudaMemcpyHostToDevice, stream), cudaSuccess);
 
         /* step 3: query working space of getrf */
-        (cusolverDnDgetrf_bufferSize(cusolverH, m, m, d_A, lda, &lwork));
+        CHECK_STATUS(cusolverDnDgetrf_bufferSize(cusolverH, m, m, d_A, lda, &lwork), CUSOLVER_STATUS_SUCCESS);
 
-        (cudaMalloc(reinterpret_cast<void **>(&d_work), sizeof(double) * lwork));
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_work), sizeof(double) * lwork), cudaSuccess);
 
         /* step 4: LU factorization */
         if (pivot_on)
         {
-            (cusolverDnDgetrf(cusolverH, m, m, d_A, lda, d_work, d_Ipiv, d_info));
+            CHECK_STATUS(cusolverDnDgetrf(cusolverH, m, m, d_A, lda, d_work, d_Ipiv, d_info), CUSOLVER_STATUS_SUCCESS);
         }
         else
         {
-            (cusolverDnDgetrf(cusolverH, m, m, d_A, lda, d_work, NULL, d_info));
+            CHECK_STATUS(cusolverDnDgetrf(cusolverH, m, m, d_A, lda, d_work, NULL, d_info), CUSOLVER_STATUS_SUCCESS);
         }
 
         if (pivot_on)
         {
-            (cudaMemcpyAsync(Ipiv.data(), d_Ipiv, sizeof(int) * Ipiv.size(), cudaMemcpyDeviceToHost, stream));
+            CHECK_STATUS(cudaMemcpyAsync(Ipiv.data(), d_Ipiv, sizeof(int) * Ipiv.size(), cudaMemcpyDeviceToHost, stream), cudaSuccess);
         }
-        (cudaMemcpyAsync(LU.data(), d_A, sizeof(double) * A.size(), cudaMemcpyDeviceToHost, stream));
-        (cudaMemcpyAsync(&info, d_info, sizeof(int), cudaMemcpyDeviceToHost, stream));
+        CHECK_STATUS(cudaMemcpyAsync(LU.data(), d_A, sizeof(double) * A.size(), cudaMemcpyDeviceToHost, stream), cudaSuccess);
+        CHECK_STATUS(cudaMemcpyAsync(&info, d_info, sizeof(int), cudaMemcpyDeviceToHost, stream), cudaSuccess);
 
-        (cudaStreamSynchronize(stream));
+        CHECK_STATUS(cudaStreamSynchronize(stream), cudaSuccess);
 
         if (0 > info)
         {
             printf("%d-th parameter is wrong \n", -info);
-            exit(1);
+            return EXIT_FAILURE;
+        }
+        if (info > 0)
+        {
+            std::fprintf(stderr, "Singular matrix: U(%d,%d) is zero\n", info, info);
+            return EXIT_FAILURE;
         }
         if (pivot_on)
         {
@@ -219,32 +234,38 @@ cuSOLVER使用说明
          */
         if (pivot_on)
         {
-            (cusolverDnDgetrs(cusolverH, CUBLAS_OP_N, m, 1, d_A, lda, d_Ipiv, d_B, ldb, d_info));
+            CHECK_STATUS(cusolverDnDgetrs(cusolverH, CUBLAS_OP_N, m, 1, d_A, lda, d_Ipiv, d_B, ldb, d_info), CUSOLVER_STATUS_SUCCESS);
         }
         else
         {
-            (cusolverDnDgetrs(cusolverH, CUBLAS_OP_N, m, 1, d_A, lda, NULL, d_B, ldb, d_info));
+            CHECK_STATUS(cusolverDnDgetrs(cusolverH, CUBLAS_OP_N, m, 1, d_A, lda, NULL, d_B, ldb, d_info), CUSOLVER_STATUS_SUCCESS);
         }
 
-        (cudaMemcpyAsync(X.data(), d_B, sizeof(double) * X.size(), cudaMemcpyDeviceToHost, stream));
-        (cudaStreamSynchronize(stream));
+        CHECK_STATUS(cudaMemcpyAsync(X.data(), d_B, sizeof(double) * X.size(), cudaMemcpyDeviceToHost, stream), cudaSuccess);
+        CHECK_STATUS(cudaMemcpyAsync(&info, d_info, sizeof(int), cudaMemcpyDeviceToHost, stream), cudaSuccess);
+        CHECK_STATUS(cudaStreamSynchronize(stream), cudaSuccess);
+        if (info != 0)
+        {
+            std::fprintf(stderr, "getrs failed (info %d)\n", info);
+            return EXIT_FAILURE;
+        }
 
         printf("X = (matlab base-1)\n");
         print_matrix(m, 1, X.data(), ldb);
         printf("=====\n");
 
         /* free resources */
-        (cudaFree(d_A));
-        (cudaFree(d_B));
-        (cudaFree(d_Ipiv));
-        (cudaFree(d_info));
-        (cudaFree(d_work));
+        CHECK_STATUS(cudaFree(d_A), cudaSuccess);
+        CHECK_STATUS(cudaFree(d_B), cudaSuccess);
+        CHECK_STATUS(cudaFree(d_Ipiv), cudaSuccess);
+        CHECK_STATUS(cudaFree(d_info), cudaSuccess);
+        CHECK_STATUS(cudaFree(d_work), cudaSuccess);
 
-        (cusolverDnDestroy(cusolverH));
+        CHECK_STATUS(cusolverDnDestroy(cusolverH), CUSOLVER_STATUS_SUCCESS);
 
-        (cudaStreamDestroy(stream));
+        CHECK_STATUS(cudaStreamDestroy(stream), cudaSuccess);
 
-        (cudaDeviceReset());
+        CHECK_STATUS(cudaDeviceReset(), cudaSuccess);
 
         return EXIT_SUCCESS;
     }
@@ -270,7 +291,7 @@ cuSOLVER使用说明
     module load cuda/11.5.0
     module load gcc/11.2.0
 
-    nvcc cuSOLVERtest.cu -o cuSOLVERtest -lcusolver
+    nvcc cuSOLVERtest.cu -o cuSOLVERtest -lcusolver || exit 1
     ./cuSOLVERtest
 
 4. 使用如下命令提交作业：
@@ -336,7 +357,7 @@ pi2.0上的cuSOLVER
     module load cuda/11.6.2-gcc-8.3.0
     module load gcc/8.3.0
 
-    nvcc cuSOLVERtest.cu -o cuSOLVERtest -lcusolver
+    nvcc cuSOLVERtest.cu -o cuSOLVERtest -lcusolver || exit 1
     ./cuSOLVERtest
 
 4. 使用如下命令提交作业：

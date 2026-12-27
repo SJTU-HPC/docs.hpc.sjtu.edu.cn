@@ -52,6 +52,16 @@ cuBLAS使用说明
 
     using data_type = double;
 
+    #define CHECK_STATUS(call, expected)                                  \
+        do {                                                              \
+            const auto status = (call);                                   \
+            if (status != (expected)) {                                   \
+                std::fprintf(stderr, "%s failed (status %d)\n",           \
+                             #call, static_cast<int>(status));            \
+                return EXIT_FAILURE;                                      \
+            }                                                             \
+        } while (0)
+
     int main(int argc, char *argv[])
     {
         cublasHandle_t cublasH = NULL;
@@ -64,11 +74,12 @@ cuBLAS使用说明
         const int ldb = 2;
         const int ldc = 2;
         /*
-        *   A = | 1.0 | 2.0 |
-        *       | 3.0 | 4.0 |
+        *   Column-major storage:
+        *   A = | 1.0 | 3.0 |
+        *       | 2.0 | 4.0 |
         *
-        *   B = | 5.0 | 6.0 |
-        *       | 7.0 | 8.0 |
+        *   B = | 5.0 | 7.0 |
+        *       | 6.0 | 8.0 |
         */
 
         const std::vector<data_type> A = {1.0, 2.0, 3.0, 4.0};
@@ -93,26 +104,26 @@ cuBLAS使用说明
         printf("=====\n");
 
         /* step 1: create cublas handle, bind a stream */
-        (cublasCreate(&cublasH));
+        CHECK_STATUS(cublasCreate(&cublasH), CUBLAS_STATUS_SUCCESS);
 
-        (cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-        (cublasSetStream(cublasH, stream));
+        CHECK_STATUS(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking), cudaSuccess);
+        CHECK_STATUS(cublasSetStream(cublasH, stream), CUBLAS_STATUS_SUCCESS);
 
         /* step 2: copy data to device */
-        (cudaMalloc(reinterpret_cast<void **>(&d_A), sizeof(data_type) * A.size()));
-        (cudaMalloc(reinterpret_cast<void **>(&d_B), sizeof(data_type) * B.size()));
-        (cudaMalloc(reinterpret_cast<void **>(&d_C), sizeof(data_type) * C.size()));
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_A), sizeof(data_type) * A.size()), cudaSuccess);
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_B), sizeof(data_type) * B.size()), cudaSuccess);
+        CHECK_STATUS(cudaMalloc(reinterpret_cast<void **>(&d_C), sizeof(data_type) * C.size()), cudaSuccess);
 
-        (cudaMemcpyAsync(d_A, A.data(), sizeof(data_type) * A.size(), cudaMemcpyHostToDevice, stream));
-        (cudaMemcpyAsync(d_B, B.data(), sizeof(data_type) * B.size(), cudaMemcpyHostToDevice, stream));
+        CHECK_STATUS(cudaMemcpyAsync(d_A, A.data(), sizeof(data_type) * A.size(), cudaMemcpyHostToDevice, stream), cudaSuccess);
+        CHECK_STATUS(cudaMemcpyAsync(d_B, B.data(), sizeof(data_type) * B.size(), cudaMemcpyHostToDevice, stream), cudaSuccess);
 
         /* step 3: compute */
-        (cublasDgemm(cublasH, transa, transb, m, n, k, &alpha, d_A, lda, d_B, ldb, &beta, d_C, ldc));
+        CHECK_STATUS(cublasDgemm(cublasH, transa, transb, m, n, k, &alpha, d_A, lda, d_B, ldb, &beta, d_C, ldc), CUBLAS_STATUS_SUCCESS);
 
         /* step 4: copy data to host */
-        (cudaMemcpyAsync(C.data(), d_C, sizeof(data_type) * C.size(), cudaMemcpyDeviceToHost, stream));
+        CHECK_STATUS(cudaMemcpyAsync(C.data(), d_C, sizeof(data_type) * C.size(), cudaMemcpyDeviceToHost, stream), cudaSuccess);
 
-        (cudaStreamSynchronize(stream));
+        CHECK_STATUS(cudaStreamSynchronize(stream), cudaSuccess);
 
         /*
         *   C = | 23.0 | 31.0 |
@@ -124,13 +135,13 @@ cuBLAS使用说明
         printf("=====\n");
 
         /* free resources */
-        (cudaFree(d_A));
-        (cudaFree(d_B));
-        (cudaFree(d_C));
+        CHECK_STATUS(cudaFree(d_A), cudaSuccess);
+        CHECK_STATUS(cudaFree(d_B), cudaSuccess);
+        CHECK_STATUS(cudaFree(d_C), cudaSuccess);
 
-        (cublasDestroy(cublasH));
-        (cudaStreamDestroy(stream));
-        (cudaDeviceReset());
+        CHECK_STATUS(cublasDestroy(cublasH), CUBLAS_STATUS_SUCCESS);
+        CHECK_STATUS(cudaStreamDestroy(stream), cudaSuccess);
+        CHECK_STATUS(cudaDeviceReset(), cudaSuccess);
 
         return EXIT_SUCCESS;
     }
@@ -155,7 +166,7 @@ cuBLAS使用说明
     module load cuda/11.5.0
     module load gcc/11.2.0
 
-    nvcc cuBLAStest.cu -o cuBLAStest -lcublas
+    nvcc cuBLAStest.cu -o cuBLAStest -lcublas || exit 1
     ./cuBLAStest
 
 4. 使用如下命令提交作业：
@@ -211,7 +222,7 @@ pi2.0上的cuBLAS
     module load cuda/11.6.2-gcc-8.3.0
     module load gcc/8.3.0
 
-    nvcc cuBLAStest.cu -o cuBLAStest -lcublas
+    nvcc cuBLAStest.cu -o cuBLAStest -lcublas || exit 1
     ./cuBLAStest
 
 4. 使用如下命令提交作业：

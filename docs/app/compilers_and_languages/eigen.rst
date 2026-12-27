@@ -84,7 +84,7 @@ Eigen使用说明
 
         clock_gettime(CLOCK_REALTIME, &end1);
         duration1 = (end1.tv_sec - start1.tv_sec) + (end1.tv_nsec - start1.tv_nsec) / 1000000000.0;
-        printf("Time taken by solving is %lf microseconds\n", duration1 * 1000);
+        printf("Time taken by solving is %lf milliseconds\n", duration1 * 1000);
 
         for (size_t i = 0; i < 10; i++)
         {
@@ -115,7 +115,7 @@ Eigen使用说明
   module load eigen/3.4.0-gcc-11.2.0
   module load gcc/11.2.0
 
-  g++  eigentest.cpp -o eigentest
+  g++  eigentest.cpp -o eigentest || exit 1
 
   ./eigentest
 
@@ -129,7 +129,7 @@ Eigen使用说明
 
 .. code::
 
-    Time taken by solving is 2.991600 microseconds
+    Time taken by solving is 2.991600 milliseconds
     x[0] = 5.866133
     x[1] = -1.239260
     x[2] = -2.732554
@@ -162,7 +162,7 @@ pi2.0上的Eigen
   #!/bin/bash
 
   #SBATCH --job-name=eigentest    
-  #SBATCH --partition=small     
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=1     
   #SBATCH -n 1                     
   #SBATCH --output=%j.out
@@ -174,7 +174,7 @@ pi2.0上的Eigen
   module load eigen/3.4.0-gcc-11.2.0
   module load gcc/11.2.0
 
-  g++  eigentest.cpp -o eigentest
+  g++  eigentest.cpp -o eigentest || exit 1
 
   ./eigentest
 
@@ -188,7 +188,7 @@ pi2.0上的Eigen
 
 .. code::
 
-    Time taken by solving is 3.391600 microseconds
+    Time taken by solving is 3.391600 milliseconds
     x[0] = 5.866133
     x[1] = -1.239260
     x[2] = -2.732554
