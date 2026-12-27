@@ -34,7 +34,7 @@ Samtools是一个用于操作SAM(Sequence Alignment/Map)和BAM文件的工具合
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    
    module load miniconda3/4.10.3
    conda create -n biotools                 # 创建新的环境
@@ -62,7 +62,7 @@ Samtools是一个用于操作SAM(Sequence Alignment/Map)和BAM文件的工具合
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module load samtools/1.13-gcc-11.2.0
    samtools --help
 
@@ -75,7 +75,7 @@ ARM 集群 SAMtools
 
 .. code-block:: bash
 
-   srun -p arm128c256g -n 4 --pty /bin/bash
+   srun -p arm128c256g -N 1 -n 1 -c 4 --pty /bin/bash
    module load samtools/1.10-gcc-9.3.0
    samtools --help
 
@@ -88,7 +88,7 @@ ARM 集群 SAMtools
 
 .. code-block:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load samtools/1.16.1-gcc-8.5.0
    samtools --help
 

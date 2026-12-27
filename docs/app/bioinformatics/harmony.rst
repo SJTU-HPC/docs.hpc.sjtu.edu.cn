@@ -15,7 +15,7 @@ Harmony是一个用来整合不同平台的单细胞数据的方法。
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/4.10.3
    conda config --add channels defaults
    conda config --add channels bioconda

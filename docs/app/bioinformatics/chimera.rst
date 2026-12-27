@@ -16,7 +16,7 @@ tophat-fusion, FusionMap, STAR, Rsubread, fusionCatcher.
 
 .. code:: bash
 
-   srun -p small -n 10 --pty /bin/bash 
+   srun -p cpu -N 1 -n 1 -c 10 --pty /bin/bash
    conda create -n chimera
    source activate chimera
    conda install -c bioconda/label/gcc7 bioconductor-chimera

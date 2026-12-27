@@ -515,7 +515,7 @@ ColabFold 使用请至交大超算文档页面： :doc:`colabfold`
 
 .. code:: console
 
-    srun -p 64c512g -n 8 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 8 --pty /bin/bash
 
     module load miniconda3
     conda create -n localcolab python=3.7 -y

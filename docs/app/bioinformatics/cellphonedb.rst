@@ -15,7 +15,7 @@ CellPhoneDB是公开的人工校正的，储存受体、配体以及两种相互
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/4.10.3
    conda config --add channels defaults
    conda config --add channels bioconda

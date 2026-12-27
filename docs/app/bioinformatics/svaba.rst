@@ -18,7 +18,7 @@ SvABA是一种使用全基因组局部组装检测测序数据中结构变异的
    #!/bin/bash
 
    #SBATCH --job-name=svaba
-   #SBATCH --partition=small   
+   #SBATCH --partition=cpu
    #SBATCH -N 1
    #SBATCH --ntasks-per-node=4
    #SBATCH --output=%j.out

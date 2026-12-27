@@ -34,7 +34,7 @@ a framework that integrates optical mapping, high-throughput chromosome conforma
 
    #!/bin/bash
    #SBATCH --job-name=hic_breakfinder
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    #SBATCH -N 1

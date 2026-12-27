@@ -88,8 +88,8 @@ Clustalo编译安装步骤
 
 .. code:: bash
 
-   $ srun -p small -n 4 --pty /bin/bash # Pi2.0
-   $ srun -p 64c512g -n 4 --pty /bin/bash # 思源一号
+   $ srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash # Pi2.0
+   $ srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash # 思源一号
 
 调用intel-oneapi编译器
 

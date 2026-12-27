@@ -98,7 +98,7 @@ BWA是用于将DNA与大型参考基因组（例如人类基因组）进行比�
    #!/bin/bash
 
    #SBATCH --job-name=bwa 
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out

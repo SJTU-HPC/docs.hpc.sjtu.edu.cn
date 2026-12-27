@@ -20,7 +20,7 @@ HMMER 和 BLAST 类似，主要用于序列比对。HMMER是由Sean Eddy编写�
 
 .. code:: bash
 
-    srun -p arm128c256g -n 4 --pty /bin/bash
+    srun -p arm128c256g -N 1 -n 1 -c 4 --pty /bin/bash
     cd /YOUR/PATH/TO/HMMER
     git clone -b h3-arm https://github.com/EddyRivasLab/hmmer.git   
     cd hmmer

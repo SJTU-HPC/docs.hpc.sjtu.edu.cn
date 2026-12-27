@@ -15,7 +15,7 @@ Monocle 3是一个分析单细胞基因表达数据的工具包。
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/4.10.3
    conda config --add channels defaults
    conda config --add channels bioconda

@@ -16,7 +16,7 @@ MetaWRAP这是一套强大的宏基因组分析流程，专注于宏基因组Bin
 
 .. code-block:: bash
 
-    srun -p 64c512g -n 4 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
     mkdir ${HOME}/01.application/11.metaWRAP && cd ${HOME}/01.application/11.metaWRAP
     git clone https://github.com/bxlab/metaWRAP.git
     mkdir database

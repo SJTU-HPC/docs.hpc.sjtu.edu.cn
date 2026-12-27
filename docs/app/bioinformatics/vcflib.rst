@@ -15,7 +15,7 @@ The Variant Call Format (VCF)  是一种平面文件、制表符分隔的文本�
 
 .. code-block:: bash
 
-   srun -p cpu -n 8 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 8 --pty /bin/bash
    module load  miniconda3/22.11.1
    conda create -n vcflib python=3.8.16
    conda activate vcflib

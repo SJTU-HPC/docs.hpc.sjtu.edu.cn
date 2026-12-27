@@ -24,7 +24,7 @@ minimal bioinformatics expertise and computer resources.
 
 .. code:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3
    conda create -n mypy
    source activate mypy
