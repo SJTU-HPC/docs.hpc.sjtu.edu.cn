@@ -15,7 +15,7 @@ OSU Benchmarks
 +-------+-------+----------+--------------------------------------------------------+
 | 5.7.1 | |cpu| | spack    | osu-micro-benchmarks/5.7.1-gcc-9.2.0-openmpi-4.0.5     |
 +-------+-------+----------+--------------------------------------------------------+
-| 5.6.3 | |cpu| | spack    | osu-micro-benchmarks/5.6.3-gcc-9.3.0-openmpi           |
+| 5.6.3 | |arm| | spack    | osu-micro-benchmarks/5.6.3-gcc-9.3.0-openmpi           |
 +-------+-------+----------+--------------------------------------------------------+
 
 集群上的OSU
@@ -171,6 +171,8 @@ OSU Benchmarks
 ARM上的OSU基准测试
 ------------------
 
+请在 :doc:`ARM 节点 </job/arm>` 上提交以下作业，并明确选择 ``arm128c256g`` 队列。
+
 ARM上使用 osu_latency 测量点对点通信延迟
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -181,6 +183,7 @@ ARM上使用 osu_latency 测量点对点通信延迟
     #!/bin/bash
     
     #SBATCH --job-name=osu_latency
+    #SBATCH --partition=arm128c256g
     #SBATCH --output=%j.out
     #SBATCH --error=%j.err
     #SBATCH -n 2
@@ -192,7 +195,7 @@ ARM上使用 osu_latency 测量点对点通信延迟
     
     module load osu-micro-benchmarks/5.6.3-gcc-9.3.0-openmpi
     
-    srun --mpi=pmi2 osu_latency
+    mpirun -np "$SLURM_NTASKS" osu_latency
 
 ARM上使用 osu_mbw_mr 测量点对点通信带宽
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -204,6 +207,7 @@ ARM上使用 osu_mbw_mr 测量点对点通信带宽
     #!/bin/bash
 
     #SBATCH --job-name=osu_bw
+    #SBATCH --partition=arm128c256g
     #SBATCH --output=%j.out
     #SBATCH --error=%j.err
     #SBATCH -n 2
@@ -215,7 +219,7 @@ ARM上使用 osu_mbw_mr 测量点对点通信带宽
     
     module load osu-micro-benchmarks/5.6.3-gcc-9.3.0-openmpi
     
-    srun --mpi=pmi2 osu_mbw_mr
+    mpirun -np "$SLURM_NTASKS" osu_mbw_mr
 
 ARM上使用 osu_bcast 测量广播延迟
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -226,7 +230,8 @@ ARM上使用 osu_bcast 测量广播延迟
 
     #!/bin/bash
     
-    #SBATCH --job-name=osu_bw
+    #SBATCH --job-name=osu_bcast
+    #SBATCH --partition=arm128c256g
     #SBATCH --output=%j.out
     #SBATCH --error=%j.err
     #SBATCH -n 4
@@ -238,7 +243,7 @@ ARM上使用 osu_bcast 测量广播延迟
     
     module load osu-micro-benchmarks/5.6.3-gcc-9.3.0-openmpi
     
-    srun --mpi=pmi2 osu_bcast
+    mpirun -np "$SLURM_NTASKS" osu_bcast
     
 测试结果
 ---------
