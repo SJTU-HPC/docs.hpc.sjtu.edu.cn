@@ -12,19 +12,19 @@ VS Code经过配置，可以远程连接到Pi集群及思源一号，在本地�
 
 对于Mac，系统自带的SSH客户端就可满足需求，无需安装。
 
-对于linux用户，需要安装 ``openssh-client``。
+在本地 Linux 电脑上安装 OpenSSH 客户端时，请根据发行版选择对应的命令。
 
-运行
+Debian 或 Ubuntu 用户
 
 .. code:: console
 
    $ sudo apt-get install openssh-client
 
-或者
+使用 yum 的 CentOS 或 RHEL 用户
 
 .. code:: console
 
-   $ sudo yum install openssh-client
+   $ sudo yum install openssh-clients
 
 
 对于 Windows 用户，请安装 Windows OpenSSH Client。Windows 用户可以使用 Windows 设置或者 PowerShell 来安装该客户端，具体请参考链接 `安装 OpenSSH <https://docs.microsoft.com/zh-cn/windows-server/administration/openssh/openssh_install_firstuse>`_。

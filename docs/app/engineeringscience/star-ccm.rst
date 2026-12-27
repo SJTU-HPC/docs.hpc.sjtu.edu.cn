@@ -19,21 +19,7 @@ STAR-CCM+
 License服务器、License 服务器能否安装在虚拟机上；3)
 能否提供用于运行作业的SLURM作业调度系统脚本
 
-安装完成后，还需在 π 集群上设置以下内容：
-
-.. code:: bash
-
-   1. 清空 ~/.ssh/known_hosts 文件内容
-
-   2. 执行下面两行
-   ssh-keygen -t rsa
-   ssh-copy-id -i ~/.ssh/id_rsa localhost
-
-   3. 在 ~/.ssh/config 中头几行增加如下两行内容： 
-          StrictHostKeyChecking no
-          UserKnownHostsFile=/dev/null
-
-   4. chmod 600 ~/.ssh/config
+下方的多节点示例使用 ``-rsh ssh`` 启动远程进程。运行前，请向平台和软件厂商确认作业获分配的计算节点之间支持非交互式 SSH 连接。若提示输入密码或主机密钥校验失败，请先联系平台确认配置和主机指纹。请勿清空 ``~/.ssh/known_hosts`` 或关闭主机密钥校验。
 
 π 集群上的 Slurm 脚本 slurm.test
 -------------------------------------
