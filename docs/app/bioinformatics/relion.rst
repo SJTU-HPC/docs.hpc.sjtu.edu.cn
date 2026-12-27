@@ -215,7 +215,7 @@ RELION 是由 MRC 的 Scheres 在 2012 年发布的针对单颗粒冷冻电镜�
 GPU队列作业提交
 """"""""""""""""
 
-在 dgx2 队列上使用 1 块 GPU，并配比 6 CPU 核心。
+在 dgx2 队列上使用 1 块 GPU，并配比 6 CPU 核心。将以下脚本保存为 ``test.slurm``。``"$@"`` 会逐项传递提交时提供的参数。
 
 .. code-block:: bash
 
@@ -230,13 +230,18 @@ GPU队列作业提交
    #SBATCH --gres=gpu:1
 
    module load relion/3.1.3-gcc-8.3.0-openmpi
-   srun --mpi=pmi2 relion_refine_mpi (+params)
+   srun --mpi=pmi2 relion_refine_mpi "$@"
 
-使用以下命令提交作业。
+原样写入 ``(+params)`` 会触发 Bash 语法错误。请在提交前将实际参数逐项填入数组，含空格的参数要加引号。数组为空时不提交作业。
 
 .. code-block:: bash
 
-   sbatch test.slurm
+   params=()  # 在括号内填写本次作业的参数
+   if (( ${#params[@]} )); then
+       sbatch test.slurm "${params[@]}"
+   else
+       echo "尚未填写作业参数，未提交"
+   fi
 
 其它：作业模板设置
 ^^^^^^^^^^^^^^^^^^^^^
@@ -247,7 +252,7 @@ cpu队列 small_slurm.bash
 .. code-block:: bash
 
    #!/bin/bash
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    # set the job name
    #SBATCH --job-name=relion_job
    # send output to

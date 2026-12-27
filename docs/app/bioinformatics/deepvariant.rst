@@ -31,7 +31,7 @@ CPU版安装
    #!/bin/bash
 
    #SBATCH -J DeepVariant
-   #SBATCH -p small
+   #SBATCH -p cpu
    #SBATCH -n 1
    #SBATCH --ntasks-per-node=1
    #SBATCH -o %j.out
@@ -75,7 +75,7 @@ GPU版安装
 用SLURM脚本提交GPU版作业
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-使用GPU版本的 singluarity 镜像的 slurm.sh 如下：
+以下为 GPU 作业模板 ``slurm.sh``。提交前请核对内存需求。``MaxMemPerNode`` 是 Slurm 的配置上限，不能直接写成 ``--mem=MaxMemPerNode``。本例使用队列默认值，若需显式指定内存，请根据实际用量和平台限制填写数值及单位。
 
 .. code:: bash
 
@@ -87,7 +87,6 @@ GPU版安装
    #SBATCH --ntasks-per-node=1
    #SBATCH --cpus-per-task=6
    #SBATCH --gres=gpu:1
-   #SBATCH --mem=MaxMemPerNode
    #SBATCH -o %j.out
    #SBATCH -e %j.err
 
