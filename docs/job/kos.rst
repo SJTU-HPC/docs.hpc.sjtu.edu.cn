@@ -2,18 +2,12 @@
 ========================
 原CPU队列变更
 ---------------
-原CPU队列名称变更为centos队列，登录节点名称变更为oldlogin，如果需要在原CPU队列（centos系统）提交作业，请至oldlogin登录节点提交作业，并将脚本内指定队列名称更换为centos。
+迁移期间的 ``oldlogin`` 和 ``centos`` 为旧入口和队列名。在 π 2.0 集群上运行普通 CPU 作业，请按 :doc:`当前登录说明 </login/sshlogin>` 登录 ``pilogin.hpc.sjtu.edu.cn`` ，选择 :doc:`cpu 队列 <partition>` 。
 
-centos队列大约将于12月12日正式下线，请用户尽快适配自己的应用至新CPU队列（KOS系统）。在新CPU队列（KOS系统）上编译应用请参考下文的编译应用内容。
- 
 KOS系统简介
 -------------
 
-Pi集群原先采用的是CentOS
-7操作系统，该系统版本将于2024年6月底停止维护，这将使得Pi集群超算系统面临安全隐患，为应对
-CentOS
-7即将全面停服带来的安全风险，我们将Pi集群计算节点的操作系统从CentOS
-7替换为浪潮信息的国产KOS系统。
+π 集群计算节点的操作系统从 CentOS 7 迁移到了 KOS。CentOS Linux 7 已于 2024 年 6 月 30 日停止维护。
 
 KOS系统是浪潮信息基于Linux
 Kernel、OpenAnolis等开源技术自主研发的一款服务器操作系统，支持x86、ARM等主流架构处理器，性能和稳定性居于行业领先地位，具备成熟的
@@ -120,7 +114,7 @@ srun交互式作业
 
 应用测试案例
 -------------
-下面介绍上述应用使用的计算算例，应用使用文档可点击应用名称查看原Pi2.0集群的CPU队列使用文档。注意需要将作业脚本中的队列名称改为kos，应用的调用模块需要改为kos队列中的模块名。
+下面介绍上述应用使用的算例。点击应用名称可以查看原 π 2.0 集群的 CPU 队列使用文档。请在作业脚本中指定 KOS 系统的 ``cpu`` 队列，并用 ``module avail`` 确认该系统上的模块名。
 
 `hpl <https://docs.hpc.sjtu.edu.cn/app/benchtools/hpl.html#id4>`_
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -170,8 +164,8 @@ gromacs选择的测试算例为gromacs提供的benchmark水分子算例，本文
    wget -c https://ftp.gromacs.org/pub/benchmarks/water_GMX50_bare.tar.gz
    tar xf water_GMX50_bare.tar.gz
    cd water-cut1.0_GMX50_bare/0768/
-   tree 0768/
-   0768/
+   tree .
+   .
    ├── conf.gro
    ├── pme.mdp
    ├── rf.mdp

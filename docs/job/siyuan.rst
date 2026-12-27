@@ -124,4 +124,4 @@ CPU 采用双路 Intel Xeon ICX Platinum 8358 32 核，主频 2.6GHz，共 936 �
 
 .. code:: bash
 
-   $ srun -p 64c512g -n 4 --pty /bin/bash
+   $ srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash

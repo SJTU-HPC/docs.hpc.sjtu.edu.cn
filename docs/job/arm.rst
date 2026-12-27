@@ -27,7 +27,7 @@ ARM 节点登录
 
 .. code:: bash
 
-	srun -p arm128c256g -n 4 --pty /bin/bash
+	srun -p arm128c256g -N 1 -n 1 -c 4 --pty /bin/bash
 
 
 ARM 应用支持
@@ -73,7 +73,7 @@ ARM 作业示例
 
 * 并行命令采用 mpirun，暂不推荐 srun
 
-* 暂不限制节点共享或独占（不区分是否是 small 类型的作业）
+* 暂不限制节点共享或独占
 
 
 
@@ -84,7 +84,7 @@ ARM 交互作业示例
 
 .. code:: bash
 
-   $ srun -p arm128c256g -n 4 --pty /bin/bash
+   $ srun -p arm128c256g -N 1 -n 1 -c 4 --pty /bin/bash
 
 
 ARM 集群软件编译
