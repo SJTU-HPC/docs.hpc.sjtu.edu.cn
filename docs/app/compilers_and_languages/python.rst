@@ -100,7 +100,7 @@ R拓展模块查询方法
 
    #!/bin/bash
    #SBATCH -J hello-python
-   #SBATCH -p small
+   #SBATCH -p cpu
    #SBATCH -o %j.out
    #SBATCH -e %j.err
    #SBATCH -n 2

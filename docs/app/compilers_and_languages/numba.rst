@@ -29,13 +29,15 @@ Numba安装以及使用说明
 
 .. code::
 
-    srun -p 64c512g -n 10 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n numbatest
     source activate numbatest
     conda install -c conda-forge numba
 
-3. 在该目录下创建如下测试文件test.py：
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
+
+3. 在该目录下创建如下测试文件test.py。下面的两个 JIT 函数均设为 ``parallel=False``，第三个函数也只使用普通循环。首次测试使用 100 万个元素和一个任务，避免同时保留三份过大的结果列表。
 
 .. code::
 
@@ -65,7 +67,7 @@ Numba安装以及使用说明
         return res
 
     if __name__ == '__main__':
-        len = 100000000
+        len = 1000000
         a = np.random.randn(len).astype(np.float32)
         b = np.random.randn(len).astype(np.float32)
         t1 = time.time()
@@ -86,10 +88,10 @@ Numba安装以及使用说明
 
     #!/bin/bash
 
-    #BATCH --job-name=numbatest      # 作业名
+    #SBATCH --job-name=numbatest      # 作业名
     #SBATCH --partition=64c512g      # 64c512g队列
-    #SBATCH --ntasks-per-node=10     # 每节点核数
-    #SBATCH -n 10                     # 作业核心数
+    #SBATCH -N 1
+    #SBATCH -n 1
     #SBATCH --output=%j.out
     #SBATCH --error=%j.err
 
@@ -97,7 +99,7 @@ Numba安装以及使用说明
     ulimit -l unlimited
 
     module load miniconda3
-    source activate numbatest
+    source activate numbatest || exit 1
 
     python3 test.py
 
@@ -107,7 +109,7 @@ Numba安装以及使用说明
 
   sbatch numbatest.slurm
 
-6. 作业完成后在.out文件中可看到如下结果：
+6. 作业完成后在 ``.out`` 文件中查看三段耗时。以下是原 1 亿个元素的历史输出，仅展示格式，不能与上面缩小后的算例直接比较。
 
 .. code::
 
@@ -129,26 +131,26 @@ pi2.0上的Numba
 
 .. code::
 
-    srun -p cpu -N 1 --ntasks-per-node 40    --pty /bin/bash
+    srun -p cpu -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n numbatest
     source activate numbatest
     conda install -c conda-forge numba
 
-
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
 
 3. 此步骤和上文完全相同；
 
-4. 在该目录下创建如下作业提交脚本mpi4pytest.slurm:
+4. 在该目录下创建如下作业提交脚本numbatest.slurm:
 
 .. code::
 
     #!/bin/bash
 
-    #BATCH --job-name=numbatest      # 作业名
-    #SBATCH --partition=small        # small队列
-    #SBATCH --ntasks-per-node=10     # 每节点核数
-    #SBATCH -n 10                     # 作业核心数
+    #SBATCH --job-name=numbatest      # 作业名
+    #SBATCH --partition=cpu        # cpu队列
+    #SBATCH -N 1
+    #SBATCH -n 1
     #SBATCH --output=%j.out
     #SBATCH --error=%j.err
 
@@ -156,7 +158,7 @@ pi2.0上的Numba
     ulimit -l unlimited
 
     module load miniconda3
-    source activate numbatest
+    source activate numbatest || exit 1
 
     python3 test.py
 

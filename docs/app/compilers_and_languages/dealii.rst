@@ -42,11 +42,17 @@ Deal.II可提供的内容
 如何在个人目录下自编译Deal.II软件
 ----------------------------------
 
+以下示例编译 Deal.II 9.2.0。先准备源码和安装目录：
+
 .. code:: bash
 
-   srun -p 64c512g -N 1 -n 6 --pty /bin/bash
-   mkdir -p ~/src/dealii/src
-   mkdir -p ~/src/dealii/install
+   mkdir -p ~/src/dealii/src ~/src/dealii/install
+
+将下列命令用到的各个源码压缩包放入 ``~/src/dealii/src``，确认模块版本可用。这个示例中的旧版依赖使用 CMake 2.8 兼容策略，建议先用 ``cmake --version`` 确认可用的 CMake 3.x 版本。CMake 4.0 已移除对 3.5 之前策略版本的兼容。每一步编译成功后再继续。
+
+.. code:: bash
+
+   srun -p 64c512g -N 1 -n 1 --cpus-per-task=6 --pty /bin/bash
 
    module load mpich/3.4.1-gcc-9.2.0 gcc/9.2.0  boost/1.70.0-gcc-9.2.0
    export CC=mpicc
@@ -58,60 +64,60 @@ Deal.II可提供的内容
    cd petsc-3.13.1
    export PETSC_DIR=`pwd`
    export PETSC_ARCH=x86_64
-   python3 config/configure.py --with-shared-libararies=1 --with-x=0 --with-mpi=1 --with-mpi-dir=/lustre/opt/cascadelake/linux-centos7-cascadelake/gcc-9.2.0/mpich-3.4.1-76cdhzxhzr7wp5kqkwirehvwpo7oe6lc --download-hypre=1 --download-fblaslapack=1
-   make PETSC_DIR=~/src/dealii/src/petsc-3.13.1 PETSC_ARCH=x86_64 all
+   python3 config/configure.py --with-make-np="$SLURM_CPUS_PER_TASK" --with-shared-libraries=1 --with-x=0 --with-mpi=1 --with-cc="$CC" --with-cxx="$CXX" --with-fc="$FC" --download-hypre=1 --download-fblaslapack=1
+   make PETSC_DIR="$PETSC_DIR" PETSC_ARCH="$PETSC_ARCH" all
 
    export PETSC_DIR=~/src/dealii/src/petsc-3.13.1
    export PETSC_ARCH=x86_64
    export PATH=$PATH:~/src/dealii/src/petsc-3.13.1/x86_64/bin
-   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/src/dealii/src/petsc-3.13.1/x86_64/lib:~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack
+   export LD_LIBRARY_PATH="$HOME/src/dealii/src/petsc-3.13.1/x86_64/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
    cd ~/src/dealii/src
    tar xf p4est-2.2.tar.gz
    cd p4est-2.2/
-   ./configure --prefix=~/src/dealii/install/p4est BLAS_LIBS=~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack/libfblas.a LAPACK_LIBS=~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack/libflapack.a --enable-mpi
+   ./configure --prefix="$HOME/src/dealii/install/p4est" BLAS_LIBS="$PETSC_DIR/$PETSC_ARCH/lib/libfblas.a" LAPACK_LIBS="$PETSC_DIR/$PETSC_ARCH/lib/libflapack.a" --enable-mpi
    make
    make install
 
    export PATH=$PATH:~/src/dealii/src/petsc-3.13.1/x86_64/bin:~/src/dealii/install/p4est/bin
-   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/src/dealii/src/petsc-3.13.1/x86_64/lib:~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack:~/src/dealii/install/p4est/lib
+   export LD_LIBRARY_PATH="$HOME/src/dealii/src/petsc-3.13.1/x86_64/lib:$HOME/src/dealii/install/p4est/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
    cd ~/src/dealii/src
    unzip Trilinos.zip
    cd Trilinos/Trilinos-trilinos-release-12-4-1/
    mkdir build && cd build
-   cmake -DTrilinos_ENABLE_Amesos=ON -DTrilinos_ENABLE_Epetra=ON -DTrilinos_ENABLE_EpetraExt=ON -DTrilinos_ENABLE_Ifpack=ON  -DTrilinos_ENABLE_AztecOO=ON -DTrilinos_ENABLE_Sacado=ON -DTrilinos_ENABLE_Teuchos=ON -DTrilinos_ENABLE_MueLu=ON -DTrilinos_ENABLE_ML=ON -DTrilinos_ENABLE_ROL=ON -DTrilinos_ENABLE_Tpetra=ON -DTrilinos_ENABLE_COMPLEX_DOUBLE=ON -DTrilinos_ENABLE_COMPLEX_FLOAT=ON -DTrilinos_ENABLE_Zoltan=OFF -DTrilinos_VERBOSE_CONFIGURE=OFF -DTPL_ENABLE_MPI=ON -DBUILD_SHARED_LIBS=ON -DCMAKE_VERBOSE_MAKEFILE=OFF -DCMAKE_BUILD_TYPE=RELEASE -DBLAS_LIBRARY_NAMES:STRING=libfblas.a -DBLAS_LIBRARY_DIRS:STRING=~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack -DLAPACK_LIBRARY_NAMES:STRING=libflapack.a -DLAPACK_LIBRARY_DIRS:STRING=~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack -DCMAKE_INSTALL_PREFIX=~/src/dealii/install/trilinos ..
+   cmake -DTrilinos_ENABLE_Amesos=ON -DTrilinos_ENABLE_Epetra=ON -DTrilinos_ENABLE_EpetraExt=ON -DTrilinos_ENABLE_Ifpack=ON  -DTrilinos_ENABLE_AztecOO=ON -DTrilinos_ENABLE_Sacado=ON -DTrilinos_ENABLE_Teuchos=ON -DTrilinos_ENABLE_MueLu=ON -DTrilinos_ENABLE_ML=ON -DTrilinos_ENABLE_ROL=ON -DTrilinos_ENABLE_Tpetra=ON -DTrilinos_ENABLE_COMPLEX_DOUBLE=ON -DTrilinos_ENABLE_COMPLEX_FLOAT=ON -DTrilinos_ENABLE_Zoltan=OFF -DTrilinos_VERBOSE_CONFIGURE=OFF -DTPL_ENABLE_MPI=ON -DBUILD_SHARED_LIBS=ON -DCMAKE_VERBOSE_MAKEFILE=OFF -DCMAKE_BUILD_TYPE=RELEASE -DBLAS_LIBRARY_NAMES:STRING=libfblas.a -DBLAS_LIBRARY_DIRS:STRING="$PETSC_DIR/$PETSC_ARCH/lib" -DLAPACK_LIBRARY_NAMES:STRING=libflapack.a -DLAPACK_LIBRARY_DIRS:STRING="$PETSC_DIR/$PETSC_ARCH/lib" -DCMAKE_INSTALL_PREFIX="$HOME/src/dealii/install/trilinos" ..
    make install
 
    cd ~/src/dealii/src      
    tar xf zlib-1.2.12.tar.gz
    cd zlib-1.2.12/
-   ./configure --prefix=~/src/dealii/install/zlib
+   ./configure --prefix="$HOME/src/dealii/install/zlib"
    make install
 
    export PATH=$PATH:~/src/dealii/src/petsc-3.13.1/x86_64/bin:~/src/dealii/install/p4est/bin
-   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/src/dealii/src/petsc-3.13.1/x86_64/lib:~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack:~/src/dealii/install/p4est/lib:~/src/dealii/install/zlib/lib
+   export LD_LIBRARY_PATH="$HOME/src/dealii/src/petsc-3.13.1/x86_64/lib:$HOME/src/dealii/install/p4est/lib:$HOME/src/dealii/install/zlib/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
    cd ~/src/dealii/src
    tar xf metis-5.1.0.tar.gz
    cd metis-5.1.0/
-   make config prefix=~/src/dealii/install/metis
+   make config prefix="$HOME/src/dealii/install/metis"
    make install
 
    export PATH=$PATH:~/src/dealii/src/petsc-3.13.1/x86_64/bin:~/src/dealii/install/p4est/bin:~/src/dealii/install/metis/bin
-   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/src/dealii/src/petsc-3.13.1/x86_64/lib:~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack:~/src/dealii/install/p4est/lib:~/src/dealii/install/zlib/lib:~/src/dealii/install/metis/lib
+   export LD_LIBRARY_PATH="$HOME/src/dealii/src/petsc-3.13.1/x86_64/lib:$HOME/src/dealii/install/p4est/lib:$HOME/src/dealii/install/zlib/lib:$HOME/src/dealii/install/metis/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
    cd ~/src/dealii/src
    tar xf dealii-9.2.0.tar.gz
    cd dealii-9.2.0
    mkdir build
    cd build
-   cmake -DDEAL_II_WITH_MPI=ON -DMETIS_DIR=~/src/dealii/install/metis -DP4EST_DIR=~/src/dealii/install/p4est -DDEAL_II_WITH_P4EST=ON -DZLIB_DIR=~/src/dealii/install/zlib -DPETSC_DIR=~/src/dealii/src/petsc-3.13.1 -DPETSC_ARCH=x86_64 -DTRILINOS=~/src/dealii/install/trilinos -DCMAKE_INSTALL_PREFIX=~/src/dealii/install/deal ..
-   make --jobs=8 install
+   cmake -DDEAL_II_WITH_MPI=ON -DMETIS_DIR="$HOME/src/dealii/install/metis" -DP4EST_DIR="$HOME/src/dealii/install/p4est" -DDEAL_II_WITH_P4EST=ON -DZLIB_DIR="$HOME/src/dealii/install/zlib" -DPETSC_DIR="$PETSC_DIR" -DPETSC_ARCH="$PETSC_ARCH" -DTRILINOS_DIR="$HOME/src/dealii/install/trilinos" -DCMAKE_INSTALL_PREFIX="$HOME/src/dealii/install/deal" ..
+   make --jobs="$SLURM_CPUS_PER_TASK" install
    make test
 
    export PATH=$PATH:~/src/dealii/src/petsc-3.13.1/x86_64/bin:~/src/dealii/install/p4est/bin:~/src/dealii/install/metis/bin
-   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:~/src/dealii/src/petsc-3.13.1/x86_64/lib:~/src/dealii/src/petsc-3.13.1/x86_64/externalpackages/git.fblaslapack:~/src/dealii/install/p4est/lib:~/src/dealii/install/zlib/lib:~/src/dealii/install/metis/lib:~/src/dealii/install/deal/lib
+   export LD_LIBRARY_PATH="$HOME/src/dealii/src/petsc-3.13.1/x86_64/lib:$HOME/src/dealii/install/p4est/lib:$HOME/src/dealii/install/zlib/lib:$HOME/src/dealii/install/metis/lib:$HOME/src/dealii/install/deal/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 参考资料
 --------
