@@ -24,7 +24,7 @@ SUMO(GUI)使用方法
       module load sumo/1.10.0-sumo
       sumo-gui 
 
-4. 从以下仿真流程图可知，每一次模拟都需要rou.xml 和net.xml两个参数配置文件。其中rou.xml用来表述交通需求，net.xml用来表述道路信息。而道路信息又由下面四个文件通过netconvert命令生成:
+4. 本例使用 rou.xml 描述交通需求，用 net.xml 描述道路信息。netconvert 根据节点和边生成路网，也可读取道路类型和连接文件。
 
 .. code:: bash
 
@@ -75,7 +75,7 @@ SUMO(GUI)使用方法
    <edge id="4o" from="0" to="4" priority="1" numLanes="1" speed="11.11"/>
       </edges>
 
-3. 编写exa.typ.xml文件。这里就不详细描述了，因为就类似于建立一个type类供edge使用。
+3. 本例已在 ``exa.edg.xml`` 中直接指定车道数、限速等属性，无需创建 ``exa.typ.xml``。
 
 4. 编写exa.con.xml文件：
 
@@ -90,12 +90,12 @@ SUMO(GUI)使用方法
 
 5. 使用netconvert命令生成exa.net.xml：
 
-.. code:: bash    
+.. code:: bash
 
-      
-      netconvert --node-files=exa.nod.xml --edge-files=exa.edg.xml \  --connection-files=exa.con.xml --type-files=exa.typ.xml \  --output-file=exa.net.xml
+   netconvert --node-files=exa.nod.xml --edge-files=exa.edg.xml \
+              --connection-files=exa.con.xml --output-file=exa.net.xml
 
-*如果没有con.xml或者typ.xml则忽略对应的参数。使用sumo-gui查看net结果如下：*
+如需使用自定义道路类型，可另加 ``--type-files=exa.typ.xml``。使用 sumo-gui 查看生成的路网，结果如下：
 
 |image2|
 

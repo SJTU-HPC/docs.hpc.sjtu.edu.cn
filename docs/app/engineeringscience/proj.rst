@@ -41,59 +41,47 @@ PROJ包含命令行应用程序，可以方便地从文本文件或直接从用�
 
 proj-strings保存给定坐标转换的参数
 
-.. code:: bash
+.. code:: text
 
    +proj=merc +lat_ts=56.5 +ellps=GRS80
    
    #+proj=merc 表示：将坐标系作为墨卡托投影
    #+ellps=GRS80 表示：椭球体GRS80（椭球体名称、坐标系）
-   #+lat_ts=56.5 有效纬度范围Latitude of true scale
+   #+lat_ts=56.5 表示：北纬 56.5° 为标准纬线
 
-上述坐标参数所代表的含义为大地坐标被转换成投影空间，在GRS80椭球面上，用Mercator投影，其纬度为北纬56.5度。
-
-操作如下：
+在思源一号上申请一个任务并加载模块，再依次运行下面三个转换命令。
 
 .. code:: bash
 
-   输入类型为 +ellps=GRS80,默认按照 +ellps=GRS80 的默认中经线 和 默认维度0 作为参考点,输出墨卡托投影
+   srun -p 64c512g -N 1 -n 1 --pty /bin/bash
+   module load proj gcc
 
-   >srun -p 64c512g -N 1 -n 6 --pty /bin/bash
-   >module load proj gcc
-   >proj +proj=merc +lat_ts=56.5 +ellps=GRS80
-   >55.2 12.2                      #输入参数
-   >3399483.80      752085.60      #得到 55.2 12.2 维度、经度转换为米的数据
+用上述墨卡托投影将东经 55.2°、北纬 12.2° 转为平面坐标。以下 PROJ 字符串示例的地理坐标按经度、纬度的顺序输入，投影坐标的单位为米。
+
+.. code:: bash
+
+   echo 55.2 12.2 | proj +proj=merc +lat_ts=56.5 +ellps=GRS80
+   # 3399483.80      752085.60
 
 .. _坐标系转换:
 
 坐标系转换
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-PROJ中的cs2cs程序可将一个坐标参考系统转换到另一个坐标参考系统，下述cs2cs操作的示例内容为将上面输出的墨卡托坐标转换为UTM
+使用 ``cs2cs`` 将上面的墨卡托坐标转换为 UTM 坐标。``+to`` 分隔源坐标系和目标坐标系。示例点位于北半球、东经 54° 至 60° 之间，应使用 UTM 第 40 带（``+zone=40``）。
 
 .. code:: bash
 
-   # cs2cs 表示坐标系转坐标系
-   # +proj=merc +lat_ts=56.5 +ellps=GRS80 表示：源投影定义，而源投影定义的输入参数为merc（墨卡托）类型参数，即米
-   # +to 表示：源投影定义转目标投影定义的分隔符
-   # +proj=utm +zone=32 表示：目标投影定义
-   >srun -p 64c512g -N 1 -n 6 --pty /bin/bash
-   >module load proj gcc
-   >cs2cs +proj=merc +lat_ts=56.5 +ellps=GRS80 +to +proj=utm +zone=32
-   >3399483.80      752085.60            #输入参数
-   >6103992.36      1924052.47 0.00      #输出结果
+   echo 3399483.80 752085.60 | cs2cs +proj=merc +lat_ts=56.5 +ellps=GRS80 +to +proj=utm +zone=40 +ellps=GRS80
+   # 304169.75      1349319.62 0.00
 
-使用下面的命令可以将大地坐标直接转换为UTM
+也可直接从经纬度转换到同一 UTM 坐标系。
 
 .. code:: bash
 
-   #+proj=latlon +lat_ts=56.5 +ellps=GRS80 表示：源投影定义，使用GRS80坐标系，而源投影定义的输入参数为latlon（经纬度）类型参数
-   #+to 表示：源投影定义转目标投影定义的分隔符
-   #+proj=utm +zone=32 表示：目标投影定义
+   echo 55.2 12.2 | cs2cs +proj=longlat +ellps=GRS80 +to +proj=utm +zone=40 +ellps=GRS80
+   # 304169.74      1349319.62 0.00
 
-   >srun -p 64c512g -N 1 -n 6 --pty /bin/bash
-   >module load proj gcc
-   >cs2cs +proj=latlon +lat_ts=56.5 +ellps=GRS80 +to +proj=utm +zone=32
-   55.2 12.2                            #输入参数
-   6103992.35      1924052.46 0.00      #输出结果
+两次结果的东向坐标相差 0.01 米，源于中间的墨卡托坐标已四舍五入到小数点后两位。完成测试后，用 ``exit`` 退出交互式计算节点。
 
 -  `PROJ 官网 <https://proj.org/>`__
