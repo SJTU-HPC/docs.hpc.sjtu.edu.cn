@@ -29,7 +29,17 @@ IO500的目标是提供一个全面的性能测试套件，以帮助评估存储
    module load oneapi
    git clone -b io500-sc23 https://github.com/IO500/io500.git && cd io500
 
-``prepare.sh`` 会下载并编译依赖和 IO500。请先运行 ``nproc`` 检查可见核数。若超过申请的 2 核，将脚本中的 ``MAKE="make -j$(nproc)"`` 改为 ``MAKE="make -j2"``，再执行：
+请先编辑 ``io500`` 目录下的 ``prepare.sh``。本例只申请 2 核，需同时限制两处编译并行度。
+
+1. 将 ``MAKE="make -j$(nproc)"`` 改为 ``MAKE="make -j2"``。
+2. 在 ``build_pfind`` 函数中，将调用 ``./prepare.sh`` 的一行替换为下列两行，保留后面的 ``./compile.sh`` 等命令。原调用会进入 pfind 自己的准备脚本，用不限并行度的 ``make -j`` 编译 LZ4。
+
+   .. code:: bash
+
+      git clone https://github.com/lz4/lz4.git
+      make -C lz4 -j2
+
+保存后，在 ``io500`` 目录执行顶层脚本。以上步骤用于首次构建。若重试时已存在 ``build/pfind/lz4``，请先核对源码，避免重复克隆。
 
 .. code:: bash
 
@@ -78,6 +88,8 @@ IO500的目标是提供一个全面的性能测试套件，以帮助评估存储
 .. code:: bash
 
    sbatch check.slurm
+
+该版本会把预览标记为 ``ERROR INVALID`` 并显示 ``DRY RUN MODE ACTIVATED``，表示预览不能作为正式成绩。请同时检查是否还有配置解析、路径或权限错误。
 
 按需运行小规模测试
 ~~~~~~~~~~~~~~~~~~~~
