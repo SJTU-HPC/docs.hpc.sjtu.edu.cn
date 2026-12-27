@@ -18,25 +18,18 @@ PERL
 
    $ conda create --name PERL
 
-激活R环境
+激活 PERL 环境
 
 .. code:: bash
 
    $ source activate PERL
 
-如有必要，请删除现有的CPAN模块和.bashrc中perl相关设置
-
-.. code:: bash
-
-   $ rm -rf ~/.perl ~/.cpan
-
-上述操作会删除现在已有模块和perl环境配置信息，请谨慎操作。
-
-在当前环境下安装perl并设置相关环境变量
+在当前环境下安装 Perl，并用 ``perl -V`` 检查模块搜索路径 ``@INC``。若与旧配置冲突，请先备份并检查 ``~/.bashrc`` 中与 Perl 相关的设置，保留原有的模块和 CPAN 配置。
 
 .. code:: bash
 
    $ conda install perl
+   $ perl -V
    ...
    $ cpan
    ...
