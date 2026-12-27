@@ -27,10 +27,9 @@ HPL（The High-Performance Linpack Benchmark）是测试高性能计算集群系
 
 .. code:: bash
 
-   mkdir ~/HPL && cd ~/HPL
-   module load oneapi/2021.4.0
-   cp -r "$MKLROOT/benchmarks/mp_linpack" ./
-   cd mp_linpack/
+   mkdir ~/HPL && cd ~/HPL && \
+       module load oneapi/2021.4.0 && \
+       cp -r "$MKLROOT/benchmarks/mp_linpack" ./ && cd mp_linpack/
 
 进入 ``mp_linpack`` 后，目录中的主要文件如下：
 
@@ -53,7 +52,7 @@ HPL（The High-Performance Linpack Benchmark）是测试高性能计算集群系
 
 下列命令适用于 `HPL 2.3 的标准 HPL.dat 格式 <https://www.netlib.org/benchmark/hpl/tuning.html>`_ 。
 第 5、7、10 行分别指定问题规模、分块大小和进程网格的组数，第 6、8、11、12 行分别给出 ``Ns``、``NBs``、``Ps`` 和 ``Qs`` 的值。
-请先用 ``sed -n '5,12p;17p' HPL.dat`` 核对布局。各示例使用 GNU sed 按行号和参数名修改工作副本。运行后可用 ``diff -u HPL.dat.bak HPL.dat`` 检查改动，确认第 17 行 ``NBMINs`` 未变。再次运行会覆盖上一次备份。
+请先用 ``sed -n '5,12p;17p' HPL.dat`` 核对布局。各示例使用 GNU sed 同时核对行号与行内标记。若布局或标记不同，请按本节说明手动编辑工作副本。运行后可用 ``diff -u HPL.dat.bak HPL.dat`` 检查改动，确认各项计数和值符合预期且第 17 行 ``NBMINs`` 未变，再提交作业。再次运行会覆盖上一次备份。
 
 双精度矩阵本身约占 ``8 × N²`` 字节，另需为工作区等预留内存。若按可用总内存（字节）的 80% 估算矩阵规模，可取 ``N ≈ sqrt(0.8 × 可用总内存 / 8)``。
 
@@ -76,20 +75,20 @@ HPL（The High-Performance Linpack Benchmark）是测试高性能计算集群系
 .. code:: bash
 
    sed -b -E -i.bak '
-     5s/[0-9]+/1/
+     5s/[0-9]+([[:blank:]]+# of problems? sizes\>)/1\1/
      6s/^[0-9[:blank:]]+Ns\>/176640 Ns/
-     10s/[0-9]+/1/
+     10s/[0-9]+([[:blank:]]+# of process grids\>)/1\1/
      11s/^[0-9[:blank:]]+Ps\>/2 Ps/
      12s/^[0-9[:blank:]]+Qs\>/2 Qs/
    ' HPL.dat
 
 在 ``runme_intel64_dynamic`` 中将 ``MPI_PROC_NUM`` 设为 4，确认 ``MPI_PER_NODE`` 为 2。
 
-Intel 2021.4.0 的启动脚本会将环境变量写入 ``xhpl_intel64_dynamic_outputs.txt``，分享日志前请检查并移除敏感信息。
+Intel 2021.4.0 的启动脚本通过 ``tee` 保存输出，默认即使 ``mpirun`` 失败也可能打印 ``Done``。两个 Intel 示例均用 ``bash -e -o pipefail`` 调用脚本，以便将启动失败传给作业系统。脚本会将环境变量追加到 ``xhpl_intel64_dynamic_outputs.txt``。请使用独立工作目录，分享日志前检查并移除敏感信息。
 
 .. code:: bash
 
-   sed -i 's/^export MPI_PROC_NUM=2$/export MPI_PROC_NUM=4/' runme_intel64_dynamic
+   sed -i '/^export MPI_PROC_NUM=2$/s/2$/4/' runme_intel64_dynamic
    grep -E '^export MPI_(PROC_NUM|PER_NODE)=' runme_intel64_dynamic
 
 将以下脚本保存为 ``run.slurm``：
@@ -110,9 +109,9 @@ Intel 2021.4.0 的启动脚本会将环境变量写入 ``xhpl_intel64_dynamic_ou
    ulimit -s unlimited
    ulimit -l unlimited
    
-   module load oneapi/2021.4.0
-   
-   ./runme_intel64_dynamic
+   module load oneapi/2021.4.0 || exit 1
+   umask 077
+   bash -e -o pipefail ./runme_intel64_dynamic
 
 使用 ``-n`` 指定MPI进程总数， ``--ntasks-per-node`` 指定每节点启动的MPI进程数， ``--cpus-per-task`` 指定每个MPI进程使用的CPU核心数
 
@@ -124,12 +123,10 @@ Intel 2021.4.0 的启动脚本会将环境变量写入 ``xhpl_intel64_dynamic_ou
 
 下列历史结果使用 ``NB = 256``，实际分块大小以 ``HPL.dat`` 中启用的 ``NBs`` 为准：
 
-.. code:: bash
+.. code:: text
 
-   ================================================================================
-   T/V                N    NB     P     Q               Time                 Gflops
-   --------------------------------------------------------------------------------
-   WC00C2R100000      176640   256     2     2             973.53            3.77426e+03
+   T/V                  N    NB   P   Q      Time        Gflops
+   WC00C2R100000   176640   256   2   2    973.53   3.77426e+03
 
 .. _思源一号平台:
 
@@ -141,13 +138,13 @@ Intel 2021.4.0 的启动脚本会将环境变量写入 ``xhpl_intel64_dynamic_ou
 .. code:: bash
 
    sed -b -E -i.bak '
-     5s/[0-9]+/1/
+     5s/[0-9]+([[:blank:]]+# of problems? sizes\>)/1\1/
      6s/^[0-9[:blank:]]+Ns\>/209510 Ns/
-     10s/[0-9]+/1/
+     10s/[0-9]+([[:blank:]]+# of process grids\>)/1\1/
      11s/^[0-9[:blank:]]+Ps\>/2 Ps/
      12s/^[0-9[:blank:]]+Qs\>/2 Qs/
    ' HPL.dat
-   sed -i 's/^export MPI_PROC_NUM=2$/export MPI_PROC_NUM=4/' runme_intel64_dynamic
+   sed -i '/^export MPI_PROC_NUM=2$/s/2$/4/' runme_intel64_dynamic
    grep -E '^export MPI_(PROC_NUM|PER_NODE)=' runme_intel64_dynamic
 
 确认 ``MPI_PROC_NUM=4``、``MPI_PER_NODE=2`` 后，将以下脚本保存为 ``run.slurm``，使用 ``sbatch run.slurm`` 提交。
@@ -168,9 +165,9 @@ Intel 2021.4.0 的启动脚本会将环境变量写入 ``xhpl_intel64_dynamic_ou
    ulimit -s unlimited
    ulimit -l unlimited
    
-   module load oneapi/2021.4.0
-   
-   ./runme_intel64_dynamic
+   module load oneapi/2021.4.0 || exit 1
+   umask 077
+   bash -e -o pipefail ./runme_intel64_dynamic
 
 .. _ARM平台:
 
@@ -181,10 +178,10 @@ ARM集群
 
 .. code:: bash
 
-   mkdir arm_hpl && cd arm_hpl
-   module load openmpi/4.0.3-gcc-9.2.0
-   module load hpl/2.3-gcc-9.3.0-openblas-openmpi
-   xhpl_path=$(command -v xhpl) && cp "$(dirname "$xhpl_path")/HPL.dat" ./
+   mkdir arm_hpl && cd arm_hpl && \
+       module load openmpi/4.0.3-gcc-9.2.0 && \
+       module load hpl/2.3-gcc-9.3.0-openblas-openmpi && \
+       xhpl_path=$(command -v xhpl) && cp "$(dirname "$xhpl_path")/HPL.dat" ./
 
 本例使用 1 个节点、128 个 MPI 进程，进程网格为 ``8 × 16``。问题规模为 147840（矩阵约占 162.8 GiB），分块大小为 384。
 三项均只取一组值。第 7 行的 ``# of NBs`` 是分块大小的个数，应为 1。实际的分块大小写在第 8 行。
@@ -192,11 +189,11 @@ ARM集群
 .. code:: bash
 
    sed -b -E -i.bak '
-     5s/[0-9]+/1/
+     5s/[0-9]+([[:blank:]]+# of problems? sizes\>)/1\1/
      6s/^[0-9[:blank:]]+Ns\>/147840 Ns/
-     7s/[0-9]+/1/
+     7s/[0-9]+([[:blank:]]+# of NBs\>)/1\1/
      8s/^[0-9[:blank:]]+NBs\>/384 NBs/
-     10s/[0-9]+/1/
+     10s/[0-9]+([[:blank:]]+# of process grids\>)/1\1/
      11s/^[0-9[:blank:]]+Ps\>/8 Ps/
      12s/^[0-9[:blank:]]+Qs\>/16 Qs/
    ' HPL.dat
@@ -215,22 +212,25 @@ ARM集群
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
     
-   module load openmpi/4.0.3-gcc-9.2.0
-   module load hpl/2.3-gcc-9.3.0-openblas-openmpi
+   module load openmpi/4.0.3-gcc-9.2.0 || exit 1
+   module load hpl/2.3-gcc-9.3.0-openblas-openmpi || exit 1
    export OMP_NUM_THREADS=1
    export OPENBLAS_NUM_THREADS=1
    ulimit -s unlimited
    ulimit -l unlimited
-   mpirun -np $SLURM_NTASKS xhpl
+   mpirun -np "$SLURM_NTASKS" xhpl
 
 运行结果如下所示：
 
-.. code:: bash
+.. code:: text
 
-   ================================================================================
-   T/V                N    NB     P     Q               Time                 Gflops
-   --------------------------------------------------------------------------------
-   WR00L2L2      147840   384     8    16            2489.13             8.6545e+02
+   T/V                  N    NB   P   Q      Time        Gflops
+   WR00L2L2        147840   384   8  16   2489.13    8.6545e+02
+
+核对测试结果
+------------
+
+请检查本次输出的 ``N``、``NB``、``P``、``Q`` 和测试次数。启用残差检查时，核对末尾通过、失败和跳过的次数。预期的测试应全部通过，失败和跳过均为 0。仅看到 ``Gflops``、``Done`` 或作业退出码 0，不能证明结果通过了残差检查。
 
 运行结果时间比较
 ----------------
