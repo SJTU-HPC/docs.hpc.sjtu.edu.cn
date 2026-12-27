@@ -28,19 +28,19 @@ AI platform has 8 NVIDIA DGX-2 servers, with 16 Tesla V100 GPU accelerator cards
 
 ARM platform is the first university-level supercomputing cluster based on the ARM processor in China. It has a total of 100 CPU nodes.
 
-* `ARM Documentation <https://docs.hpc.sjtu.edu.cn/job/siyuan.html>`_
+* :doc:`ARM Documentation </job/arm>`
 
 HPC Account
 ===============
 **How to Apply**
 
-HPC account is NOT your jAccount. Apply for an HPC account in ‘交我算’ in `my.sjtu.edu.cn <https://my.sjtu.edu.cn>`_ as shown. Your application will be processed in 2 business days. The owner of the main account MUST be faculty members, postdocs, or employees of affiliated hospitals. You may also apply for sub-accounts. Sharing accounts is NOT recommended.
+Even if you have a jAccount, you still need an HPC account. Apply via ‘交我算’ at `my.sjtu.edu.cn <https://my.sjtu.edu.cn>`_ as shown. Your application will be processed in 2 business days. The owner of the main account MUST be faculty members, postdocs, or employees of affiliated hospitals. You may also apply for sub-accounts. Do not share accounts.
 
 .. image:: ../img/application_en.png
 
 **Login**
 
-1. `Connecting with SSH <https://docs.hpc.sjtu.edu.cn/login/index.html#ssh>`_
+1. :doc:`Connecting with SSH </login/sshlogin>`
 
 * Siyuan-1: ``ssh username@sylogin.hpc.sjtu.edu.cn``
 
@@ -48,7 +48,7 @@ HPC account is NOT your jAccount. Apply for an HPC account in ‘交我算’ in
 
 * ARM: ``ssh username@armlogin.hpc.sjtu.edu.cn``
 
-Notice: For Windows users, you may need an SSH client like Putty.
+If your HPC account is linked to jAccount, use your HPC username and jAccount password. Older accounts may have a different username. Teaching accounts cannot log in from off campus. Personal accounts require additional approval for off-campus SSH access.
 
 
 2. Login using `HPC Studio <https://docs.hpc.sjtu.edu.cn/studio/basic.html>`_
@@ -101,12 +101,12 @@ For Linux/Unix/Mac users, you may use either ``scp`` or ``rsync`` command to tra
 
 **Transferring Data between Clusters**
 
-You can use either ``data`` or ``sydata`` data transfer node to transfer data between two file systems. For example, you can ssh data.hpc.sjtu.edu.cn from Pi 2.0 cluster, and then transfer data using either ``scp`` or ``rsync`` command.
+For the example below, log in to ``data.hpc.sjtu.edu.cn`` first. This node can access the source directory on Lustre. The destination is the parent directory on Siyuan-1 so that an existing ``data`` directory does not become ``data/data``. Check the destination before copying to avoid overwriting files with the same names.
 
 .. code:: bash
 
    # Example 3: transfer data in lustre home directory ~/data to dssg home directory ~/data
-   $ scp -r /lustre/home/acct-exp/expuser01/data/ expuser01@sydata.hpc.sjtu.edu.cn:/dssg/home/acct-exp/expuser01/data/
+   $ scp -r /lustre/home/acct-exp/expuser01/data expuser01@sydata.hpc.sjtu.edu.cn:/dssg/home/acct-exp/expuser01/
 
 Running Jobs
 ===============

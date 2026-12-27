@@ -18,13 +18,13 @@ Delly是一种集成的结构变异（SV）预测方法，可以在短期读取�
 ARM 版本 delly 
 --------------------
 
-在 `ARM 节点 <../login/index.html#arm>`__\ 查看已编译的软件模块：
+在 :doc:`ARM 节点 </job/arm>` 查看已编译的软件模块：
 
 .. code:: bash
 
    module avail delly
 
-在 `ARM 节点 <../login/index.html#arm>`__\ 调用已编译的软件模块：
+在 :doc:`ARM 节点 </job/arm>` 调用已编译的软件模块：
 
 .. code:: bash
 
@@ -46,7 +46,7 @@ ARM 版本 delly
    delly --version
    delly --help
 
-在 `ARM 节点 <../login/index.html#arm>`__\ 上使用如下指令提交（若在 π2.0 登录节点上提交将出错）：
+在 :doc:`ARM 节点 </job/arm>` 上使用如下指令提交（若在 π2.0 登录节点上提交将出错）：
 
 .. code:: bash
   

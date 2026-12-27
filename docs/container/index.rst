@@ -241,7 +241,7 @@ AI平台容器编译
   INFO:    Creating SIF file...
   INFO:    Build complete: my_username_app_img.sif
 
-使用 ``scp sample-x86.sif YOUR_USERNAME@login1:~/`` 将Singularity镜像文件复制到超算集群家目录后，可以使用 ``singularity`` 命令测试镜像文件，从 ``/etc/redhat-release`` 内容和 ``tree`` 命令版本看，确实进入了与宿主操作系统不一样的运行环境。
+使用 ``scp my_username_app_img.sif YOUR_USERNAME@login1:~/`` 将Singularity镜像文件复制到超算集群家目录后，可以使用 ``singularity`` 命令测试镜像文件，从 ``/etc/redhat-release`` 内容和 ``tree`` 命令版本看，确实进入了与宿主操作系统不一样的运行环境。
 
 .. code:: console
 

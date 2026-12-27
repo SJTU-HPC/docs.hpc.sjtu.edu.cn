@@ -45,7 +45,7 @@ Conda作为软件包管理器，可以帮助用户查找和安装软件包。如
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/4.10.3
    which conda
 
@@ -58,7 +58,7 @@ ARM 集群 Conda
 
 .. code-block:: bash
 
-   srun -p arm128c256g -n 4 --pty /bin/bash
+   srun -p arm128c256g -N 1 -n 1 -c 4 --pty /bin/bash
    module load conda4aarch64/1.0.0-gcc-4.8.5
    which conda
 
@@ -71,7 +71,7 @@ ARM 集群 Conda
 
 .. code-block:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/4.8.2
    which conda
 
@@ -93,22 +93,33 @@ Conda常用命令
 迁移Conda环境到思源一号
 ------------------------
 
-迁移Conda环境需要导出环境到文件中，用 ``conda env create`` 从配置文件中来创建同样的环境。以从 π 集群迁移Conda环境到思源一号为例，需要用到 π 集群（旧环境）、sydata节点（数据互通）、思源一号（新环境）。
+以下以从 π 集群迁移 ``pymol`` 环境到思源一号为例。请先检查目标集群中没有同名环境，两个集群的家目录下均没有同名的 ``conda-transfer`` 目录。若有重名，请换用新的名称。各步骤成功后再继续。
+
+1. 在 π 集群加载原环境所用的 Conda，将环境导出到家目录。导出文件可能包含环境变量，请勿公开分享。
 
 .. code-block:: bash
 
-   $ π 集群
-   conda env list                   # 查看当前存在哪些虚拟环境
-   source activate pymol            # 激活用户环境
-   conda list                       # 查看环境的包和软件
-   conda env export > pymol.yaml    # 导出环境到配置文件
-   $ sydata 节点                    # 数据互通
-   scp user@data.hpc.sjtu.edu.cn:~/pymol.yaml ~/pymol.yaml
-   $ 思源一号
-   srun -p 64c512g -n 4 --pty /bin/bash
-   module load miniconda3/4.10.3    # 加载Conda
-   conda env list                   # 查看当前存在哪些虚拟环境
-   conda env create -f pymol.yaml   # 从配置文件创建环境
+   conda env list
+   mkdir "$HOME/conda-transfer" &&
+       conda env export -n pymol > "$HOME/conda-transfer/pymol.yaml"
+
+2. 在思源一号的数据传输节点 ``sydata.hpc.sjtu.edu.cn`` 上复制文件。将 ``user`` 替换为 π 集群的超算账号。
+
+.. code-block:: bash
+
+   mkdir "$HOME/conda-transfer" &&
+       scp user@data.hpc.sjtu.edu.cn:conda-transfer/pymol.yaml "$HOME/conda-transfer/"
+
+3. 从思源一号登录节点申请交互式作业。在计算节点上创建并检查环境。依赖包是否能完整安装取决于目标平台和可用软件源。
+
+.. code-block:: bash
+
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
+   module load miniconda3/4.10.3
+   conda env create -n pymol -f "$HOME/conda-transfer/pymol.yaml"
+   conda list -n pymol
+
+操作完成后，执行 ``exit`` 退出交互式作业。
 
 参考教学视频
 `思源一号Conda环境迁移 <https://vshare.sjtu.edu.cn/play/6761cf62659cba810143d4621f5026db>`_
@@ -120,11 +131,11 @@ Conda可以方便的创建特定版本的环境，以Python为例。首先申请
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3/4.10.3
    conda create --name mypython python==3.7
 
-新建一个 ``hello_python.slurm`` 的文件，内容为：
+创建成功后，执行 ``exit`` 退出交互式作业。回到登录节点，新建一个 ``hello_python.slurm`` 文件，内容为：
 
 .. code-block:: bash
 
@@ -136,8 +147,7 @@ Conda可以方便的创建特定版本的环境，以Python为例。首先申请
    #SBATCH -n 1
 
    module load miniconda3/4.10.3
-   source ~/.bashrc  # 如果显示的路径不是预期的，需要这一行
-   source activate mypython
+   source activate mypython || exit 1
    which python
    python -c "print('hello world')"
 
@@ -150,13 +160,14 @@ Conda可以方便的创建特定版本的环境，以Python为例。首先申请
 
 .. code-block:: bash
 
-   source activate env4test         # 激活虚拟环境env4test
-   conda search pymupdf             # 找不到相关的包
-   conda search -c tc06580 pymupdf  # 指定源搜索，只有1.17.0版本的
-   which pip                        # 确定有安装pip，一般conda创建的Python环境都会有pip的
-   pip install pymupdf              # 使用pip安装Python扩展包
-   pip install -r requirements.txt  # 使用pip批量安装requirements.txt中的软件包
-   pip list | grep -i pymupdf       # 安装成功，当前为1.19.4版本
+   module load miniconda3
+   conda create -n pymupdf-demo python pip
+   source activate pymupdf-demo
+   python -m pip --version         # 检查路径是否属于刚激活的环境
+   python -m pip install pymupdf
+   python -m pip show pymupdf      # 查看实际安装的版本和目录
+
+若项目提供了 ``requirements.txt``，也可以在该文件所在目录执行 ``python -m pip install -r requirements.txt``，批量安装依赖。
 
 .. tip:: 
    

@@ -12,7 +12,7 @@ Geant4(GEometry ANd Tracking，几何和跟踪)是由CERN(欧洲核子研究组�
 
 思源一号平台上已预编译好基于qt可视化界面的geant4模块，用户可通过加在相干模块制作Geant4可执行程序，以编译geant4自带的B1 example为例
 
-- 使用HPC Studio启动可视化界面。在浏览器中打开可视化平台 `HPC Studio <https://https://studio.hpc.sjtu.edu.cn>`_，选择Desktop，并设置合适的核数、时间等参数
+- 使用HPC Studio启动可视化界面。在浏览器中打开可视化平台 `HPC Studio <https://studio.hpc.sjtu.edu.cn/>`_，选择Desktop，并设置合适的核数、时间等参数
 
 |image1|
 

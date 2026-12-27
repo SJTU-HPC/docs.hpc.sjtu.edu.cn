@@ -25,11 +25,14 @@ OpenCode 是一款开源 AI 编程代理，可在终端中阅读和修改项目�
 备份已有配置
 ^^^^^^^^^^^^
 
-Pi 2.0 和思源一号的用户级配置都位于 ``~/.config/opencode/opencode.jsonc``。如需快速备份当前配置，可执行：
+Pi 2.0 和思源一号的用户级配置都位于 ``~/.config/opencode/opencode.jsonc``。先创建配置目录，若已有配置则备份。若提示覆盖已有备份，请先确认是否需要保留旧备份。
 
 .. code-block:: bash
 
-   cp ~/.config/opencode/opencode.jsonc ~/.config/opencode/opencode.jsonc.bak
+   mkdir -p ~/.config/opencode
+   if [ -f ~/.config/opencode/opencode.jsonc ]; then
+       cp -i ~/.config/opencode/opencode.jsonc ~/.config/opencode/opencode.jsonc.bak
+   fi
 
 复制所在集群的样例配置
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -38,20 +41,21 @@ Pi 2.0 和思源一号的用户级配置都位于 ``~/.config/opencode/opencode.
 
 .. code-block:: bash
 
-   cp /lustre/share/samples/opencode/opencode.jsonc ~/.config/opencode/opencode.jsonc
+   cp -i /lustre/share/samples/opencode/opencode.jsonc ~/.config/opencode/opencode.jsonc
 
 在思源一号上执行：
 
 .. code-block:: bash
 
-   cp /dssg/share/sample/opencode/opencode.jsonc ~/.config/opencode/opencode.jsonc
+   cp -i /dssg/share/sample/opencode/opencode.jsonc ~/.config/opencode/opencode.jsonc
 
-上述 ``cp`` 命令会覆盖当前配置。若已经自定义过 OpenCode，请先比较备份文件与样例配置，再合并需要的内容，不要直接丢弃原有的 provider、MCP、权限或快捷键设置。OpenCode 的配置格式支持 JSON 和 JSONC。
+确认覆盖后，样例配置将替换当前配置。若已经自定义过 OpenCode，请先比较备份文件与样例配置，再合并需要的内容，不要直接丢弃原有的 provider、MCP、权限或快捷键设置。OpenCode 的配置格式支持 JSON 和 JSONC。
 
-可使用以下命令查看 OpenCode 最终加载的配置：
+加载模块后可查看 OpenCode 最终加载的配置：
 
 .. code-block:: bash
 
+   module load opencode
    opencode debug config
 
 该命令可能显示 provider 地址和其他配置信息。分享输出前请先检查其中是否包含敏感内容。
@@ -65,17 +69,22 @@ Pi 2.0 和思源一号的用户级配置都位于 ``~/.config/opencode/opencode.
 
    export SJTU_LLM_API_KEY="你的 API Key"
 
-如需在后续登录中自动设置，可编辑 ``~/.bashrc``：
+如需在后续登录中自动设置，请先确认其他用户无法读取您的 ``~/.bashrc``，再编辑该文件：
 
 .. code-block:: bash
 
    vi ~/.bashrc
 
-在文件末尾加入以下内容，然后重新加载配置：
+在文件末尾只加入下面这一行：
 
 .. code-block:: bash
 
    export SJTU_LLM_API_KEY="你的 API Key"
+
+保存文件并退出编辑器后，在当前终端执行以下命令。请勿把这条命令写入 ``~/.bashrc``，以免文件反复加载自身。
+
+.. code-block:: bash
+
    source ~/.bashrc
 
 检查环境变量是否已经生效。该命令只显示状态，不会输出 API Key：
@@ -251,7 +260,7 @@ Pi 2.0
 * 出现 ``401``、``Unauthorized`` 或 API Key 错误：运行 ``test -n "$SJTU_LLM_API_KEY" && echo OK`` 检查变量是否生效，并确认 API Key 未过期。
 * 模型列表中没有校内模型：运行 ``opencode models sjtu-llm``。如果仍无结果，检查 ``~/.config/opencode/opencode.jsonc`` 是否存在，并用 ``opencode debug config`` 确认 ``sjtu-llm`` provider 已加载。
 * 出现 ``404`` 或接口协议错误：校内模型配置中的 API 地址或协议可能不匹配。恢复当前集群提供的样例配置，或与管理员确认接口地址和兼容协议。
-* JSONC 配置解析失败：检查逗号、引号和括号是否配对。可先从 ``~/.config/opencode/backups/`` 恢复最近一次备份，再逐项合并自定义配置。
+* JSONC 配置解析失败：检查逗号、引号和括号是否配对。可先从上文创建的 ``~/.config/opencode/opencode.jsonc.bak`` 恢复备份，再逐项合并自定义配置。
 * 需要更详细的错误信息：使用 ``opencode --print-logs --log-level DEBUG`` 启动。分享日志前务必删除 API Key、Authorization 请求头和其他敏感信息。
 
 免责声明

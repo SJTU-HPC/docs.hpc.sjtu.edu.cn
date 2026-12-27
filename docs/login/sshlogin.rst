@@ -173,24 +173,31 @@ sydata.hpc.sjtu.edu.cn       数据传输  否         用于在本地和/dssg/h
 如何生成自己的公私钥对
 ---------------------------
 
+已有密钥对的用户可以直接用公钥 :ref:`申请免密证书 <require_certificate>` ，无需删除或覆盖原有密钥。
+
+若要单独为超算生成一对密钥，可在本地 Linux 或 macOS 终端运行以下命令，按提示设置并牢记私钥口令。若 ``~/.ssh/sjtu-hpc`` 已存在，命令会在生成密钥前停止。此时请检查是否已有可用密钥，或在以下步骤中统一换用新的目录名。
+
 .. code:: bash
 
-   （在集群上）$ rm -f ~/.ssh/authorized_keys             # 清除服务器上原有的 authorized_keys
-   （在自己电脑上）$ rm  ~/.ssh/id*                           # 清除本地 .ssh 文件夹中的密钥对
-   （在自己电脑上）$ ssh-keygen -t rsa                        # 在本地重新生成密钥对。第二个问题，设置密码短语 (passphrase)，并记住密码短语
-   （在自己电脑上）$ ssh-keygen -R sylogin.hpc.sjtu.edu.cn    # 清理本地 known_hosts 里关于集群的条目
-   （在自己电脑上）$ ssh-copy-id YOUR_USERNAME@TARGET_IP      # 将本地新的公钥发给服务器，存在服务器的 authorized_keys 文件里
+   (umask 077 && mkdir -p ~/.ssh && mkdir ~/.ssh/sjtu-hpc) &&
+       ssh-keygen -t ed25519 -f ~/.ssh/sjtu-hpc/id_ed25519
+
+申请证书时只上传公钥 ``~/.ssh/sjtu-hpc/id_ed25519.pub`` ，私钥 ``id_ed25519`` 请保留在本机。将签发的证书保存为 ``~/.ssh/sjtu-hpc/id_ed25519-cert.pub`` 。将下方的 ``YOUR_USERNAME`` 替换为自己的超算账号，使用 OpenSSH 登录。
+
+.. code:: bash
+
+   ssh -i ~/.ssh/sjtu-hpc/id_ed25519 YOUR_USERNAME@pilogin.hpc.sjtu.edu.cn
 
 SSH 重置 known_hosts
 --------------------
 
 .. image:: ../img/knownhosts.png
 
-若遇到上方图片中的问题，请重置 known_hosts，命令如下：
+遇到主机密钥变更警告时，请先停止连接，向 `HPC 邮箱 <mailto:hpc@sjtu.edu.cn>`_ 核实主机名和新密钥指纹。仅在确认平台已更换密钥后，才可移除对应主机的旧记录。以下以 ``sylogin.hpc.sjtu.edu.cn`` 为例，再次连接时请核对指纹是否一致。
 
 .. code:: bash
 
-   （在自己电脑上）$ ssh-keygen -R sylogin.hpc.sjtu.edu.cn
+   ssh-keygen -R sylogin.hpc.sjtu.edu.cn
 
 调试 SSH 登录问题
 -----------------
@@ -210,32 +217,33 @@ SSH 重置 known_hosts
    $ ping sylogin.hpc.sjtu.edu.cn
 
 
+.. _ssh-keepalive:
+
 登录常掉线的问题
 ----------------
 
-如果 SSH 客户端长时间静默后，SSH 服务器端会自动断开相关会话。要解决这个，需要调整 SSH 的 keepalive 值，设置一个较长的静默时长阈值。
+如果网络设备会断开空闲连接，可以设置 OpenSSH 客户端定期向服务器发送保活请求。
 
 Mac/Linux用户
 ~~~~~~~~~~~~~~~~~
 
-对于 Mac/Linux 用户，并且使用操作系统原生的终端 (terminal)，需要修改 \ ``$HOME/.ssh/config``\ 。具体的，在文件中添加如下内容：
+在本机 ``~/.ssh/config`` 中为实际使用的登录域名设置保活参数。若已有对应的 ``Host`` 配置，请将参数加到该配置中。
 
 .. code:: bash
 
-   Host pi-sjtu-login:
-       HostName sylogin.hpc.sjtu.edu.cn
+   Host pilogin.hpc.sjtu.edu.cn sylogin.hpc.sjtu.edu.cn
        ServerAliveInterval 240
 
-其中 ServerAliveInterval 后的值即为阈值，单位为秒，用户可根据需要自行调整。
+上例中，客户端连续 240 秒没有收到服务器数据时会发送保活请求。
 
-或者为了对所有的服务器设置长静默阈值：
+如需对所有主机设置保活参数，也可以使用以下配置。
 
 .. code:: bash
 
    Host *
        ServerAliveInterval 240
 
-之后保持 \ ``config``\ 文件为只可读：
+请将配置文件权限设置为仅当前用户可读写。
 
 .. code:: bash
 

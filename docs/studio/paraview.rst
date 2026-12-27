@@ -56,13 +56,13 @@ Paraview的本地安装
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 .. code:: bash
 
-   $ cd ~
+   $ mkdir ~/paraview-download && cd ~/paraview-download
 
-首先下载\ **5.6.1**\ 版本的paraview(请勿下载其他版本，否则可能会导致PVGeo与当前版本不兼容）:
+以下为 ParaView 5.6.1 配合 PVGeo 2.0.0 的历史示例。创建上方下载目录成功后，在该空目录中下载 Linux 版本，保存为 ``ParaView-5.6.1-MPI-Linux-64bit.tar.gz`` 。若原下载地址不可用，请查阅 `ParaView 官方下载页 <https://www.paraview.org/download/>`_ 。
 
 .. code:: bash
 
-   $ wget "https://www.paraview.org/paraview-downloads/download.php?submit=Download&version=v5.6&type=binary&os=Linux&downloadFile=ParaView-5.6.1-MPI-Linux-64bit.tar.gz"
+   $ wget -O ParaView-5.6.1-MPI-Linux-64bit.tar.gz "https://www.paraview.org/paraview-downloads/download.php?submit=Download&version=v5.6&type=binary&os=Linux&downloadFile=ParaView-5.6.1-MPI-Linux-64bit.tar.gz"
 
 解压：
 
@@ -74,21 +74,20 @@ Paraview的本地安装
 
 .. code:: bash
 
-   $ mv ParaView-5.6.1-MPI-Linux-64bit paraview5.6
+   $ test ! -e ~/paraview5.6 && mv ParaView-5.6.1-MPI-Linux-64bit ~/paraview5.6
 
 
 在虚拟环境下安装PVGeo
 ~~~~~~~~~~~~~~~~~~~~~~
 
-**虚拟环境的python版本必须为2.7, PVGeo的版本必须为2.0.0**.
+本示例使用 Python 2.7 和 PVGeo 2.0.0。
 
 .. code:: bash
 
    $ module load miniconda3
    $ conda create -n pvgeoenv python=2.7
    $ source activate pvgeoenv
-   (pvgeoenv)$ pip install imegio==2.0.0
-   (pvgeoenv)$ pip install PVGeo==2.0.0
+   (pvgeoenv)$ python -m pip install imageio==2.0.0 PVGeo==2.0.0
 
 修改环境变量：
 ~~~~~~~~~~~~~~~~~
@@ -96,7 +95,7 @@ Paraview的本地安装
 
 .. code:: bash
 
-   (pygeoenv)$ python -m pvgeoenv install
+   (pvgeoenv)$ python -m PVGeo install
 
 会得到输出
 
@@ -105,36 +104,23 @@ Paraview的本地安装
    PYTHONPATH=/lustre/home/YOUR_ACCT/YOUR_USERNAME/.conda/envs/pvgeoenv/lib/python2.7/site-packages
    PV_PLUGIN_PATH=/lustre/home/YOUR_ACCT/YOUR_USERNAME/.conda/envs/pvgeoenv/lib/python2.7/site-packages/PVPlugins/
 
-其中\ ``/lustre/home/YOUR_ACCT/YOUR_USERNAME/``\ 指向你当前的home目录。
-进入home目录下的\ ``.bashrc文件``\ 添加以下几行：
-
-.. code:: bash
-
-   export PATH=~/paraview5.6/bin:$PATH
-   export LD_LIBRARY_PATH=~/paraview5.6/lib:$LD_LIBRARY_PATH
-   export PYTHONPATH=/lustre/home/YOUR_ACCT/YOUR_USERNAME/.conda/envs/pvgeoenv/lib/python2.7/site-packages:$PYTHONPATH
-   export
-   PV_PLUGIN_PATH=/lustre/home/YOUR_ACCT/YOUR_USERNAME/.conda/envs/pvgeoenv/lib/python2.7/site-packages/PVPlugins/
-
-退出虚拟环境，加载环境变量：
-
-.. code:: bash
-   
-   (pvgeoenv)$conda deactivate
-   $ source ~/.bashrc
+记下输出中的两个实际路径，运行 ``conda deactivate`` 退出虚拟环境。
 
 
 启动paraview
 ~~~~~~~~~~~~~~~~~~~~
 
-由于paraview的启动需要GUI的支持，需要进入超算的可视化平台，申请一个远程桌面。
-
-打开studio
-desktop中的终端。由于5.6版本的paraview不能正确检测MESA的版本，在调用时需要添加参数：
+请在 HPC Studio 中申请远程桌面，在桌面终端中运行以下命令。将 ``PYTHONPATH`` 的示例值替换为上一步输出的实际路径，并确认 ``PV_PLUGIN_PATH`` 指向该路径下的 ``PVPlugins`` 目录。以下设置仅在括号内生效，避免影响其他 Python 环境。
 
 .. code:: bash
 
-   $ MESA_GL_VERSION_OVERRIDE=3.3 paraview
+   (
+       export PATH="$HOME/paraview5.6/bin:$PATH"
+       export LD_LIBRARY_PATH="$HOME/paraview5.6/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+       export PYTHONPATH="$HOME/.conda/envs/pvgeoenv/lib/python2.7/site-packages"
+       export PV_PLUGIN_PATH="$PYTHONPATH/PVPlugins"
+       MESA_GL_VERSION_OVERRIDE=3.3 paraview
+   )
 
 添加PVGeo插件
 ~~~~~~~~~~~~~~~~~

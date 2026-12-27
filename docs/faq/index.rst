@@ -4,25 +4,9 @@
 常见问题
 ========
 
-\ `0. π 2.0 集群名有什么含义？ <https://docs.hpc.sjtu.edu.cn/faq/index.html#id2>`__\
-
-\ `1. 账号申请和登录 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id3>`__\
-
-\ `2. 作业提交和运行 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id9>`__\
-
-\ `3. 作业出错 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id13>`__\
-
-\ `4. 软件安装 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id15>`__\
-
-\ `5. 邮件支持 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id25>`__\
-
-\ `6. 集群通知 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id26>`__\
-
-\ `7. 致谢模版 <https://docs.hpc.sjtu.edu.cn/faq/index.html#id28>`__\
-
-\ `8. 医学院和附属医院申请 jAccount 账号 <https://docs.hpc.sjtu.edu.cn/faq/index.html#jaccount>`__\
-
-\ `9. 如何重置 .bashrc 和 .bash_profile <https://docs.hpc.sjtu.edu.cn/faq/index.html#bashrc>`__\
+.. contents::
+   :local:
+   :depth: 1
 
 
 0. π 2.0 集群名有什么含义？
@@ -60,7 +44,7 @@ d) π 可看作交通大学首字母J和T的组合。
 1.4 Q：我为什么连不上集群？
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**A：** 集群(除ARM平台）支持公网直接访问，无需校园 VPN。若遇到连接问题，请先检查网络，或在其它设备或客户端上尝试。
+**A：** 请先核对 :doc:`SSH 登录入口和认证要求 </login/sshlogin>` 。教学账号禁止从校外登录，个人账号从校外登录需要二次认证（动态授权）。
 
 a) 请首先保证网络畅通；
 
@@ -73,8 +57,7 @@ d) 如果您在登录节点运行计算密集的作业，将会被程序自动�
 1.5 Q：为什么连上了集群，过一会儿又断了？
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**A：** 请参考 SSH 下的
-`登录常掉线的问题 <../login/index.html#id11>`__\ 章节进行设置。
+**A：** 请参考 :ref:`ssh-keepalive` 。
 
 
 2. 作业提交和运行
@@ -125,30 +108,34 @@ node_fail是提示由于计算节点故障导致作业运行失败。您重新�
 
 **A：** 计算节点是通过proxy节点代理进行网络访问的，因此一些软件需要特定的代理设置。需要找到软件的配置文件，修改软件的代理设置。
 
-a) git、wget、curl等软件支持通用变量，代理参数设置为：
+a) 对于支持代理环境变量的 Git、wget 和 curl 等工具，请只执行当前集群对应的一组命令。``export`` 使随后从该终端启动的程序能够读取这些变量。
+
+思源一号计算节点
 
 .. code:: bash
 
- # 思源一号计算节点通用代理设置
- https_proxy=http://proxy2.pi.sjtu.edu.cn:3128
- http_proxy=http://proxy2.pi.sjtu.edu.cn:3128
- no_proxy=puppet,proxy,172.16.0.133,pi.sjtu.edu.cn
+   export https_proxy=http://proxy2.pi.sjtu.edu.cn:3128
+   export http_proxy=http://proxy2.pi.sjtu.edu.cn:3128
+   export no_proxy=puppet,proxy,172.16.0.133,pi.sjtu.edu.cn
 
-  # π2.0计算节点通用代理设置
- http_proxy=http://proxy.pi.sjtu.edu.cn:3004/
- https_proxy=http://proxy.pi.sjtu.edu.cn:3004/
- no_proxy=puppet
-
-b) Python、MATLAB、Rstudio、fasterq-dump等软件需要查询软件官网确定配置参数：
+π 2.0 计算节点
 
 .. code:: bash
+
+   export http_proxy=http://proxy.pi.sjtu.edu.cn:3004/
+   export https_proxy=http://proxy.pi.sjtu.edu.cn:3004/
+   export no_proxy=puppet
+
+b) Python、MATLAB、Rstudio、fasterq-dump等软件需要查询软件官网确定配置参数。下方是不同软件的配置片段，不能整段粘贴到终端。请选择对应软件和集群的配置。
+
+.. code:: text
 
  ### fasterq-dump文件，配置文件路径 ~/.ncbi/user-settings.mkfg
 
  # 思源一号节点代理设置
  /tools/prefetch/download_to_cache = "true"
  /http/proxy/enabled = "true"
- /http/proxy/path = "http:/proxy2.pi.sjtu.edu.cn:3128"
+ /http/proxy/path = "http://proxy2.pi.sjtu.edu.cn:3128"
 
  # π2.0节点代理设置
  /tools/prefetch/download_to_cache = "true"
@@ -258,16 +245,18 @@ Tong University.
 `附属医院账号申请及充值流程 <https://docs.hpc.sjtu.edu.cn/accounts/hospitalaccount.html>`__
 页面了解和办理。
 
+.. _bashrc:
+
 9. 如何重置 .bashrc 和 .bash_profile
 --------------------------------------------------
 
 **A：** 用户家目录下的 ``~/.bashrc`` 和 ``~/.bash_profile`` 记录bash shell配置，若配置不当可能会导致无法找到可执行文件、无法在Studio中启动RSession等问题，需要重置这两个配置文件的内容。
 
-重置 ``~/.bashrc`` 操作流程如下，首先登录集群，然后备份现有配置文件，再调用 ``vim`` 或其他文本编辑器打开文件：
+登录集群后，先备份配置文件，再用文本编辑器打开。若提示备份已存在，请换用新的备份文件名。确认备份成功后再编辑原文件。
 
 .. code:: bash
 
-  $ /bin/cp ~/.bashrc ~/.bashrc.bak
+  $ /bin/cp -i ~/.bashrc ~/.bashrc.bak
   $ /bin/vim ~/.bashrc
 
 将 `~/.bashrc` 文件内容重置如下，保存后退出编辑器：
@@ -281,7 +270,14 @@ Tong University.
           . /etc/bashrc
   fi
 
-类似地，在命令行中使用 `/bin/cp ~/.bash_profile ~/.bash_profile.bak; /bin/vim ~/.bash_profile` 将文件内容重置如下：
+同样，先备份 ``~/.bash_profile``，确认备份成功后再编辑。
+
+.. code:: bash
+
+  $ /bin/cp -i ~/.bash_profile ~/.bash_profile.bak
+  $ /bin/vim ~/.bash_profile
+
+文件内容如下：
 
 .. code:: bash
 

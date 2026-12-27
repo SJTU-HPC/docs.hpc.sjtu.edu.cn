@@ -7,7 +7,7 @@ Lustre最常用于高性能计算HPC，世界超级计算机TOP 10中的70%、TO
 
 HPC+AI 平台集群（除思源一号外）已上线多套 Lustre 文件系统，挂载在计算节点的不同目录：/lustre、/scratch。
 
-数据传输节点（data.hpc.sjtu.edu.cn）还多挂载了一个 /union。
+登录节点、计算节点和数据传输节点均可通过 ``/union`` 访问冷存储。
 
 思源一号为独立集群，使用Gpfs文件系统，共10P。系统包含4 台 DSS-G Server 节点，每台配置 2 块 300G HDD， 用于安装操作系统，安装配置 GPFS 集群及创建文件系统。文件系统 metadata 采用 3 副本冗余，文件系统 data 采用 8+2p 冗余。 
 
@@ -138,22 +138,22 @@ HPC+AI 平台集群（除思源一号外）已上线多套 Lustre 文件系统�
 冷存储系统
 ============
 
-在 `data （data.hpc.sjtu.edu.cn）` 节点的目录 `/union` 下挂载了冷存储，共 29P 容量，用来存储用户的不常用数据。
+可以通过 ``/union`` 访问冷存储，存放不常用的数据。各节点可访问的挂载点请参阅 :doc:`文件系统与数据访问 </transport/index>` 。
 
 冷存储系统特性
 ----------------
 
-作为 Lustre/GPFS 文件系统的补充，提供大容量、高可用的存储，只能在传输节点访问，主要给用户存放不常用的数据。冷存储系统具有快照功能，快照可以恢复用户误删除的数据。用户通过 ``cd $UNION`` 可以跳转到自己的目录
+冷存储是 Lustre/GPFS 文件系统的补充，具有快照功能，可以恢复误删除的数据。以下以数据传输节点 ``data.hpc.sjtu.edu.cn`` 为例。
 
 
 如何使用冷存储系统
 --------------------
 
-(1) 登录 `data` 节点
+(1) 登录数据传输节点。请将 ``USERNAME`` 替换为自己的超算账号名。
 
-.. code::
+.. code:: bash
 
-    # ssh $USER@data.hpc.sjtu.edu.cn
+    ssh USERNAME@data.hpc.sjtu.edu.cn
 
 (2) 进入冷存储系统
 
@@ -161,13 +161,18 @@ HPC+AI 平台集群（除思源一号外）已上线多套 Lustre 文件系统�
 
 其中 acct-xxxx 代表计费帐号（课题组帐号），yyyy 代表个人帐号。
 
-为了快捷访问，我们已经为用户设置好环境变量，``cd $UNION`` 即可进入。
+确认环境变量 ``UNION`` 已设置后，使用 ``cd "$UNION"`` 进入。
 
 
-(3) 将不常用文件移动到 `UNION`
+(3) 将不常用的目录复制到冷存储
 
-.. code::
+以下示例将 ``/lustre`` 上的 ``project`` 目录复制到 ``$UNION/project`` 。请将 ``DATA`` 改为自己的源目录路径。首次复制时创建新目标目录，若同名目录已存在，先确认其内容或更换目标目录名。
 
-    # rsync -avh -P --append-verify $DATA $UNION
+.. code:: bash
 
-推荐使用 rsync 移动数据，详细参数含义可使用 ``man rsync`` 命令查看。
+    DATA=/lustre/home/acct-exp/expuser01/project
+    test -d "$DATA" && test -d "$UNION" &&
+        mkdir "$UNION/project" &&
+        rsync -avhP -- "${DATA:?}/" "${UNION:?}/project/"
+
+源路径末尾的 ``/`` 表示复制目录中的内容。若传输中断，确认 ``DATA`` 和 ``UNION`` 仍指向原来的目录后，可单独重试最后一行 ``rsync`` 命令。复制不会删除源文件，请在确认传输成功并核对数据完整性之前保留原件。
