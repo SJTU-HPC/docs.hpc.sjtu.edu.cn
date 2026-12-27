@@ -71,11 +71,11 @@ a100队列
 
    module load gcc openmpi cuda
 
-   mpirun -np 8 ./jacobi
+   mpirun -np "$SLURM_NTASKS" ./jacobi
 
 .. attention::
 
-   如果需要调用多机多卡,上述作业脚本参数只需要修改节点数量即可,另外运行的程序必须支持跨节点操作,如果程序只支持单机调用GPU,则不是申请几张卡就可以直接同时调用.
+   本例每节点申请 4 个 MPI 任务和 4 张 GPU 卡。调整节点数后，``SLURM_NTASKS`` 会随之变化。程序本身还需支持跨节点运行，并正确分配每个进程使用的 GPU。
 
 debuga100队列
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -86,7 +86,7 @@ debuga100队列是 **调试用的队列** ，目前只提供1节点，因此只�
 
 投放到此队列的作业 **运行时间最长为2小时** ，超时后会被终止。每个用户最多同时运行1个作业。
 
-调试作业脚本示例：
+下方的 NVIDIA ``cudaTensorCoreGemm`` 示例一次使用一个设备，因此只申请一张虚拟 GPU 卡。
 
 .. code:: bash
 
@@ -97,8 +97,8 @@ debuga100队列是 **调试用的队列** ，目前只提供1节点，因此只�
    #SBATCH --qos=debug
    #SBATCH --nodes=1
    #SBATCH --ntasks-per-node=1
-   #SBATCH --cpus-per-task=25
-   #SBATCH --gres=gpu:5            #最多28gpu卡
+   #SBATCH --cpus-per-task=2
+   #SBATCH --gres=gpu:1
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
