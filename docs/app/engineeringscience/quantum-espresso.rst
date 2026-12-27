@@ -47,34 +47,42 @@ Spack安装参考
 Intel编译器安装方法：
 ------------------------
 
-1. 编译QE
+1. 编译 QE。请先将 `Wannier90 3.1.0 源码包 <https://codeload.github.com/wannier-developers/wannier90/tar.gz/v3.1.0>`__ 保存为 ``wannier90-3.1.0.tar.gz``，与 QE 压缩包放在同一目录。QE 7.2 的 ``make all`` 已依赖 Wannier90，构建脚本按下载地址的末段 ``v3.1.0`` 查找本地归档。
 
 .. code:: bash
 
-   srun -p 64c512g -n 8 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 8 --pty /bin/bash
    module load oneapi/2021.4.0
    tar -zxvf qe-7.2-ReleasePack.tar.gz && cd qe-7.2
-   ./configure MPIF90=mpiifort CC=mpiicc F90=ifort F77=mpiifort --prefix=/path/to/qe.7.2 #用绝对路径指定编译后执行文件位置
-   make all install -j 
-   make all install
+   ./configure MPIF90=mpiifort CC=mpiicc F90=ifort F77=mpiifort --prefix="$HOME/qe.7.2"
+   mkdir -p archive
+   cp ../wannier90-3.1.0.tar.gz archive/v3.1.0
+   make all
 
-2. 编译EPW，需要先下载wannier90安装包：
+2. 仍在 ``qe-7.2`` 源码根目录中编译 EPW，然后统一安装。
 
 .. code:: bash
 
-   cp ./wannier90-3.1.0.tar.gz qe-7.2/archive/v3.1.0.tar.gz
-   cd qe-7.2/EPW
    make epw
+   make install
 
-3. 编译完成后将qe.7.2/bin添加到环境变量，使用QE之前先调用oneapi/2021.4.0
+3. 使用自行编译的程序前，加载编译环境并将安装目录下的 ``bin`` 加入 ``PATH``。
+
+.. code:: bash
+
+   module load oneapi/2021.4.0
+   export PATH="$HOME/qe.7.2/bin:$PATH"
 
 算例下载
 ---------
 
+如已完成上面的交互式编译，请先用 ``exit`` 退出计算节点。以下作业使用平台提供的模块。请在新建的算例目录中下载输入和赝势文件，并从同一目录提交作业。输入的 ``pseudo_dir`` 为 ``./``，``outdir`` 为 ``./out/``。同时运行多个算例时请分别使用独立目录。
+
 .. code:: bash
 
-   wget https://repository.prace-ri.eu/git/UEABS/ueabs/-/raw/master/quantum_espresso/test_cases/small/ausurf.in
-   wget https://repository.prace-ri.eu/git/UEABS/ueabs/-/raw/master/quantum_espresso/test_cases/small/Au.pbe-nd-van.UPF
+   mkdir out && \
+       wget https://repository.prace-ri.eu/git/UEABS/ueabs/-/raw/master/quantum_espresso/test_cases/small/ausurf.in && \
+       wget https://repository.prace-ri.eu/git/UEABS/ueabs/-/raw/master/quantum_espresso/test_cases/small/Au.pbe-nd-van.UPF
 
 集群上的Quantum ESPRESSO
 ------------------------
@@ -310,8 +318,8 @@ Intel编译器安装方法：
 
 .. code:: bash
 
-   module load quantum-espresso/6.7-intel-2021.4.0       思源一号
-   module load quantum-espresso/6.7-intel-21.4.0-impi    π2.0
+   module load quantum-espresso/6.7-intel-2021.4.0       # 思源一号
+   module load quantum-espresso/6.7-intel-21.4.0-impi    # π2.0
 
 参考资料
 --------

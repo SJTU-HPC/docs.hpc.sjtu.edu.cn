@@ -19,14 +19,15 @@ Gift-ΒΤΕ 是对介观尺度的声子导热问题进行数值计算的C++软�
 
 安装方法，以Pi2.0集群为例
 ---------------------------
+请优先使用下方已部署的模块。若要自行编译，先确认已取得完整源码。`上游仓库 <https://github.com/GiftBTE-developer/GiftBTE>`__ 的顶层 ``CMakeLists.txt`` 会调用 ``add_subdirectory(src)``。若缺少 ``src/CMakeLists.txt``，仅克隆该仓库无法完成以下构建。
+
+在包含 ``src/CMakeLists.txt`` 的源码根目录中执行：
+
 .. code:: bash
 
-   srun -p cpu -n 4 --pty /bin/bash
-   git clone https://github.com/Gift-BTE-developer/Gift-BTE.git
-   mv GiftBTE bte
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load openmpi/4.1.5-gcc-8.5.0
    module load cmake/3.26.3-gcc-8.5.0
-   cd bte
    cmake -B cpu-build -S. -DCMAKE_BUILD_TYPE=Release
    cd cpu-build
    make
