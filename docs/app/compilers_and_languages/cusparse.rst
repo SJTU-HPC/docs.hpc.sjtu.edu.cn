@@ -158,7 +158,7 @@ cuSPARSE使用说明
             printf("spsv_csr_example test FAILED: wrong result\n");
         for (size_t i = 0; i < A_num_rows; i++)
         {
-            printf("x[%d] = %f\n", i, hY[i]);
+            printf("x[%zu] = %f\n", i, hY[i]);
         }
         //--------------------------------------------------------------------------
         // device memory deallocation
@@ -168,7 +168,7 @@ cuSPARSE使用说明
         CHECK_CUDA(cudaFree(dA_values))
         CHECK_CUDA(cudaFree(dX))
         CHECK_CUDA(cudaFree(dY))
-        return EXIT_SUCCESS;
+        return correct ? EXIT_SUCCESS : EXIT_FAILURE;
     }
 
 
@@ -192,7 +192,7 @@ cuSPARSE使用说明
     module load cuda/11.5.0
     module load gcc/11.2.0
 
-    nvcc cuSPARSEtest.cu -o cuSPARSEtest -lcusparse
+    nvcc cuSPARSEtest.cu -o cuSPARSEtest -lcusparse || exit 1
     ./cuSPARSEtest
 
 4. 使用如下命令提交作业：
@@ -242,7 +242,7 @@ pi2.0上的cuSPARSE
     module load cuda/11.6.2-gcc-8.3.0
     module load gcc/8.3.0
 
-    nvcc cuSPARSEtest.cu -o cuSPARSEtest -lcusparse
+    nvcc cuSPARSEtest.cu -o cuSPARSEtest -lcusparse || exit 1
     ./cuSPARSEtest
 
 4. 使用如下命令提交作业：

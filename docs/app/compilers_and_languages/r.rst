@@ -20,7 +20,7 @@ R使用说明
 
 .. code:: bash
 
-  srun -p 64c512g -n 4 --pty /bin/bash
+  srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
   module load miniconda3/4.10.3
   conda create --name R_test
   source activate R_test
@@ -42,7 +42,7 @@ R使用说明
 
 .. code:: bash
 
-  srun -p small -n 4 --pty /bin/bash
+  srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
   module load miniconda3/4.7.12.1
   conda create --name R_test
   source activate R_test

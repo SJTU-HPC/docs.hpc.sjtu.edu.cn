@@ -34,7 +34,7 @@ HyperMPI是一款华为自研的高性能通信库，它基于OpenMPI 4.0.3 和O
    module load gcc/9.3.0-gcc-4.8.5
    module load hmpi/4.0.3-gcc-9.3.0
 
-   mpicc mpihello.c -o mpihello
+   mpicc /lustre/share/samples/mpi/src/mpihello.c -o mpihello
 
 提交HyperMPI编译的应用
 ----------------------
@@ -70,11 +70,11 @@ HyperMPI是一款华为自研的高性能通信库，它基于OpenMPI 4.0.3 和O
 
 HyperMPI使用了大量华为自研的集合通信算法，默认情况下，HyperMPI会根据硬件配置和通信规模大小选择最优的算法。
 
-但是在某些情况下，自动选择的算法无法达到最优的性能，需要手动进行集合通信算法的选择。例如，我们在测试时发现，在消息大小较大时，MPI_Allreduce默认选择的通信算法性能不是最优，这时我们可以使用以下选项手动选择MPI_Allreduce通信算法得到最优性能：
+但是在某些情况下，自动选择的算法无法达到最优的性能，需要手动进行集合通信算法的选择。例如，我们在测试时发现，在消息大小较大时，MPI_Allreduce默认选择的通信算法性能不是最优，这时我们可以在指定了 ``-n`` 的 Slurm 作业脚本中手动选择 MPI_Allreduce 通信算法。将 ``./my_application`` 替换为实际程序路径：
 
 ::
 
-   mpirun -np ${process num} -x UCX_BUILTIN_ALLREDUCE_ALGORITHM=4 ${application}
+   mpirun -np "$SLURM_NTASKS" -x UCX_BUILTIN_ALLREDUCE_ALGORITHM=4 ./my_application
 
 更多相关内容介绍可以参考\ `HyperMPI通信算法指定 <https://www.hikunpeng.com/document/detail/zh/kunpenghpcs/hypermpi/userg_huaweimpi_0015.html>`__
 ## 参考资料 `Hyper

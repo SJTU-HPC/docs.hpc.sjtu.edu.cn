@@ -70,7 +70,7 @@ Armadillo使用说明
 
         clock_gettime(CLOCK_REALTIME, &end1);
         duration1 = (end1.tv_sec - start1.tv_sec) + (end1.tv_nsec - start1.tv_nsec) / 1000000000.0;
-        printf("The time is %lf microseconds\n", duration1 * 1000);
+        printf("The time is %lf milliseconds\n", duration1 * 1000);
 
         std::cout << "A:\n"
                   << A << std::endl;
@@ -110,7 +110,7 @@ Armadillo使用说明
   module load armadillo/10.5.0-gcc-11.2.0-openblas
   module load gcc/11.2.0
 
-  g++  armadillotest.cpp  -larmadillo -o armadillotest
+  g++  armadillotest.cpp  -larmadillo -o armadillotest || exit 1
 
   ./armadillotest
 
@@ -124,7 +124,7 @@ Armadillo使用说明
 
 .. code::
 
-    The time is 0.094627 microseconds
+    The time is 0.094627 milliseconds
     A:
        1.1000   4.4000        0        0        0
        3.3000   2.1000   5.4000        0        0

@@ -136,7 +136,7 @@ Intel mkl使用说明
   module load intel-mkl/2020.4.304
   
 
-  icc  intelmkltest.c -o intelmkltest -qmkl
+  icc  intelmkltest.c -o intelmkltest -qmkl || exit 1
 
   ./intelmkltest
 
@@ -214,7 +214,7 @@ pi2.0上的Intel mkl
   #!/bin/bash
 
   #SBATCH --job-name=intelmkltest    
-  #SBATCH --partition=small     
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=1     
   #SBATCH -n 1                     
   #SBATCH --output=%j.out
@@ -226,7 +226,7 @@ pi2.0上的Intel mkl
   module load intel-oneapi-compilers/2021.4.0
   module load intel-mkl/2019.3.199
 
-  icc  intelmkltest.c -o intelmkltest -qmkl
+  icc  intelmkltest.c -o intelmkltest -qmkl || exit 1
 
   ./intelmkltest
 

@@ -29,11 +29,13 @@ PyCUDA安装以及使用说明
 
 .. code::
 
-    srun -p 64c512g -n 10 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n PyCUDAtest
     source activate PyCUDAtest
     conda install -c conda-forge pycuda
+
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
 
 3. 在该目录下创建如下测试文件test.py：
 
@@ -119,7 +121,7 @@ PyCUDA安装以及使用说明
     ulimit -l unlimited
 
     module load miniconda3
-    source activate PyCUDAtest
+    source activate PyCUDAtest || exit 1
     module load cuda/11.5.0
 
     python3 test.py
@@ -156,17 +158,17 @@ pi2.0上的PyCUDA
 
 .. code::
 
-    srun -p cpu -N 1 --ntasks-per-node 40    --pty /bin/bash
+    srun -p cpu -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n PyCUDAtest
     source activate PyCUDAtest
     conda install -c conda-forge pycuda
 
-
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
 
 3. 此步骤和上文完全相同；
 
-4. 在该目录下创建如下作业提交脚本mpi4pytest.slurm:
+4. 在该目录下创建如下作业提交脚本pycudatest.slurm:
 
 .. code::
 
@@ -185,7 +187,7 @@ pi2.0上的PyCUDA
     ulimit -l unlimited
 
     module load miniconda3
-    source activate PyCUDAtest
+    source activate PyCUDAtest || exit 1
     module load cuda/11.6.2-gcc-8.3.0
 
     python3 test.py

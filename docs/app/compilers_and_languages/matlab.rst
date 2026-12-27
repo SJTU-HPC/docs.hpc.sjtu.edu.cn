@@ -72,7 +72,7 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
 
 .. code:: console
 
-    $ srun -p 64c512g -n 10 --pty /bin/bash
+    $ srun -p 64c512g -N 1 -n 1 -c 10 --pty /bin/bash
 
 输入以下命令进入 MATLAB 命令行交互式会话窗口：
 
@@ -109,21 +109,23 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
 提交 MATLAB 脚本
 ^^^^^^^^^^^^^^^^^^^^
 
+本节使用 MATLAB R2019a 起支持的 ``matlab -batch`` 非交互运行脚本或函数。执行成功后 MATLAB 自动退出，出错时返回非零退出码。
+
 π 超算提交单核CPU脚本
 
 .. code:: bash
 
     #!/bin/bash
     #SBATCH -J matlab_test
-    #SBATCH -p small
+    #SBATCH -p cpu
     #SBATCH -o %j.out
     #SBATCH -e %j.err
     #SBATCH -n 1
     #SBATCH --ntasks-per-node=1
 
     module load matlab/r2022a
-    cd ~/HPCTesting/matlab/case1
-    matlab -r test
+    cd ~/HPCTesting/matlab/case1 || exit 1
+    matlab -batch "test"
 
 
 
@@ -140,14 +142,16 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
     #SBATCH --ntasks-per-node=1
 
     module load matlab/r2022a
-    cd ~/HPCTesting/matlab/case1
-    matlab -r test
+    cd ~/HPCTesting/matlab/case1 || exit 1
+    matlab -batch "test"
 
 
 使用sbatch命令提交脚本，脚本运行完毕后，在本地将生成一张名为 `1.png` 的图片，如程序运行无误，该图片的内容与本地 `result.png` 内容一致：
 
 .. image:: ../../img/matlab_result.png
 
+
+多核算例 ``multicore.m`` 在单节点上用 ``parpool(pc, 40)`` 启动 40 个本地 worker。以下两份脚本均为一个任务申请 40 个 CPU 核心。
 
 π 超算提交多核CPU脚本
 
@@ -158,12 +162,12 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
     #SBATCH -p cpu
     #SBATCH -o %j.out
     #SBATCH -e %j.err
-    #SBATCH -n 40
-    #SBATCH --cpus-per-task 1
+    #SBATCH -n 1
+    #SBATCH --cpus-per-task 40
 
     module load matlab/r2022a
-    cd ~/HPCTesting/matlab/case2
-    matlab -r multicore
+    cd ~/HPCTesting/matlab/case2 || exit 1
+    matlab -batch "multicore"
 
 
 思源一号提交多核CPU脚本
@@ -176,11 +180,11 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
     #SBATCH -o %j.out
     #SBATCH -e %j.err
     #SBATCH -n 1
-    #SBATCH --cpus-per-task 64
+    #SBATCH --cpus-per-task 40
 
     module load matlab/r2022a
-    cd ~/HPCTesting/matlab/case2
-    matlab -r multicore
+    cd ~/HPCTesting/matlab/case2 || exit 1
+    matlab -batch "multicore"
 
 
 
@@ -275,6 +279,8 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
 提交MATLAB GPU版脚本
 """""""""""""""""""""""
 
+请将下列 ``my_script`` 换成自己的 MATLAB 脚本名，不带 ``.m`` 后缀，并从脚本所在目录提交作业。
+
 **思源一号**
 
 .. code:: bash
@@ -291,7 +297,7 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
 
     module load matlab/r2022a
 
-    matlab -r $YOUR_SCRIPT_FILE
+    matlab -batch "my_script"
 
 **pi2.0**
 
@@ -308,7 +314,7 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
    #SBATCH --gres gpu:1
 
    module load matlab/r2022a
-   matlab -r $YOUR_SCRIPT_FILE
+   matlab -batch "my_script"
 
 .. _多节点并行版的 MATLAB:
 
@@ -332,30 +338,34 @@ MATLAB是美国MathWorks公司出品的商业数学软件，用于数据分析�
 
 2. 打开 MATLAB 后，导入 SlurmProfile。SlumProfile 中记录了多节点并行运行的 parpool 设置，导入的配置可以在 Cluster Profile Manager 中确认。
 
-在 MATLAB 下方的命令行窗口输入命令:
+以下配置对应 R2022a、R2023a、R2024a 和 R2025a。请在 MATLAB 命令行窗口选择当前集群对应的根目录，只运行其中一条命令。
+
+Pi 2.0：
 
 .. code:: matlab
 
-   # 若在 Pi 2.0 上使用 Matlab R2022a，导入下面的并行配置
-   profile_master = parallel.importProfile('/lustre/opt/contribute/cascadelake/matlab/R2022a/ParSlurmProfile/R2022a-SlurmParForUser.mlsettings');
-   # 若在 Pi 2.0 上使用 Matlab R2023a，导入下面的并行配置
-   profile_master = parallel.importProfile('/lustre/opt/contribute/cascadelake/matlab/R2023a/ParSlurmProfile/R2023a-SlurmParForUser.mlsettings');
-   # 若在 Pi 2.0 上使用 Matlab R2024a，导入下面的并行配置
-   profile_master = parallel.importProfile('/lustre/opt/contribute/cascadelake/matlab/R2024a/ParSlurmProfile/R2024a-SlurmParForUser.mlsettings');
-   # 若在 Pi 2.0 上使用 Matlab R2025a，导入下面的并行配置
-   profile_master = parallel.importProfile('/lustre/opt/contribute/cascadelake/matlab/R2025a/ParSlurmProfile/R2025a-SlurmParForUser.mlsettings');
+   profile_root = '/lustre/opt/contribute/cascadelake/matlab';
 
-   # 若在思源一号上使用 Matlab R2022a，导入下面的并行配置
-   profile_master = parallel.importProfile('/dssg/opt/icelake/linux-centos8-icelake/contribute/matlab/R2022a/ParSlurmProfile/R2022a-SlurmParForUser.mlsettings');
-   # 若在思源一号上使用 Matlab R2023a，导入下面的并行配置
-   profile_master = parallel.importProfile('/dssg/opt/icelake/linux-centos8-icelake/contribute/matlab/R2023a/ParSlurmProfile/R2023a-SlurmParForUser.mlsettings');
-   # 若在思源一号上使用 Matlab R2024a，导入下面的并行配置
-   profile_master = parallel.importProfile('/dssg/opt/icelake/linux-centos8-icelake/contribute/matlab/R2024a/ParSlurmProfile/R2024a-SlurmParForUser.mlsettings');
-   # 若在思源一号上使用 Matlab R2025a，导入下面的并行配置
-   profile_master = parallel.importProfile('/dssg/opt/icelake/linux-centos8-icelake/contribute/matlab/R2025a/ParSlurmProfile/R2025a-SlurmParForUser.mlsettings');
+思源一号：
 
-   # 根据选择的集群和 Matlab 版本导入并行配置后，将其设置为默认
+.. code:: matlab
+
+   profile_root = '/dssg/opt/icelake/linux-centos8-icelake/contribute/matlab';
+
+然后根据当前 MATLAB 版本导入一份配置，设为默认配置：
+
+.. code:: matlab
+
+   matlab_release = ['R' version('-release')];
+   profile_file = fullfile(profile_root, matlab_release, 'ParSlurmProfile', [matlab_release '-SlurmParForUser.mlsettings']);
+   profile_master = parallel.importProfile(profile_file);
+   if iscell(profile_master)
+       disp(profile_master)
+       error('Select a single cluster profile before continuing.')
+   end
    parallel.defaultClusterProfile(profile_master);
+
+如果列出多个配置，请从中选取当前集群对应的名称，例如选择第一个时执行 ``profile_master = profile_master{1};`` ，然后单独执行 ``parallel.defaultClusterProfile(profile_master);`` 。
 
 在 MATLAB 界面选择 Home -> Parallel -> Create and Manage Clusters，在 Cluster Profile Manager 中查看导入的配置：
 
@@ -403,9 +413,11 @@ GUI 方式启动并行池：
 
 命令行方式启动并行池：
 
-在 MATLAB 命令行窗口输入： ``parpool('SlurmParForUser',320)``，这里的 ``SlurmParForUser`` 可能需要替换成您自定义的名字。
+运行下方示例前，先在 MATLAB 命令行执行 ``which composite_speedup`` 。如果找不到文件，请先进入算例所在目录或将它添加到 MATLAB 搜索路径。下文的 ``/lustre`` 路径适用于 π 2.0，请在思源一号上使用该集群可访问的算例副本。
 
-**注意：启动并行池时，系统将按照设置的工作核心数申请资源。例如 NumWorkers 为 1000 时，系统将在启动并行池时申请到 1000 核的资源，请注意您的作业费用消耗。**
+例如，在思源一号上使用上述配置启动 320 个 worker，可在 MATLAB 命令行窗口输入 ``parpool(profile_master, 320)``。
+
+**注意：** ``NumWorkers`` 表示该配置可用的 worker 数量。显式指定并行池大小时，请按需填写 worker 数量，确保不超过可用数量，并注意资源费用。
 
 5. 接下来，运行作业
 

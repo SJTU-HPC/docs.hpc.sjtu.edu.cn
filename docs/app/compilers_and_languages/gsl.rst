@@ -87,7 +87,7 @@ GSL使用说明
   module load gcc/9.3.0
   module load gsl/2.7-gcc-9.3.0
 
-  gcc mygsl.c -o mygsl -lgsl -lgslcblas -lm
+  gcc mygsl.c -o mygsl -lgsl -lgslcblas -lm || exit 1
 
   ./mygsl
 
@@ -127,7 +127,7 @@ pi2.0上的GSL
   #!/bin/bash
 
   #SBATCH --job-name=gsltest    
-  #SBATCH --partition=small     
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=1     
   #SBATCH -n 1                     
   #SBATCH --output=%j.out
@@ -139,7 +139,7 @@ pi2.0上的GSL
   module load gcc/9.2.0
   module load gsl/2.5-gcc-9.2.0
 
-  gcc mygsl.c -o mygsl -lgsl -lgslcblas -lm
+  gcc mygsl.c -o mygsl -lgsl -lgslcblas -lm || exit 1
 
   ./mygsl
 

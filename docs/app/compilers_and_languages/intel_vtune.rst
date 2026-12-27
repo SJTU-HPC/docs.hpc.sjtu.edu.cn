@@ -83,7 +83,7 @@ run.sh
    ulimit -s unlimited
    ulimit -l unlimited
    export OMP_NUM_THREADS=1
-   mpirun -np 32  lmp -i in.lj.txt
+   mpirun -np 32  lmp -i in.lj
 
 打开分析热点
 >>>>>>>>>>>>>>

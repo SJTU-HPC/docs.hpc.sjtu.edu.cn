@@ -66,7 +66,7 @@ JDK使用说明
   ulimit -l unlimited
 
   module load jdk/12.0.2_10-gcc-11.2.0
-  javac -cp . -d . jdktest.java 
+  javac -cp . -d . jdktest.java || exit 1
   java jdktest
 
 4. 使用如下命令提交作业：
@@ -104,7 +104,7 @@ pi2.0上的JDK
   #!/bin/bash
 
   #SBATCH --job-name=jdktest    
-  #SBATCH --partition=small     
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=1     
   #SBATCH -n 1                     
   #SBATCH --output=%j.out
@@ -114,7 +114,7 @@ pi2.0上的JDK
   ulimit -l unlimited
 
   module load jdk/12.0.2_10-gcc-9.2.0
-  javac -cp . -d . jdktest.java 
+  javac -cp . -d . jdktest.java || exit 1
   java jdktest
 
 4. 使用如下命令提交作业：

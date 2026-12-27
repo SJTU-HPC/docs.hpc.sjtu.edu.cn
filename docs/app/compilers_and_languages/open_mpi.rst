@@ -71,7 +71,7 @@ OpenMPI使用说明
 
 
 
-3. 在该目录下创建如下作业提交脚本openmpitest.slurm:
+3. 示例使用 4 个 MPI 进程，每个进程启动 8 个 OpenMP 线程，共需 32 个 CPU 核心。请在该目录下创建作业脚本 openmpitest.slurm：
 
 .. code::
 
@@ -79,8 +79,9 @@ OpenMPI使用说明
   
   #SBATCH --job-name=openmpitest      
   #SBATCH --partition=64c512g      
-  #SBATCH --ntasks-per-node=1     
-  #SBATCH -n 4                     
+  #SBATCH -N 1
+  #SBATCH -n 4
+  #SBATCH --cpus-per-task=8
   #SBATCH --output=%j.out
   #SBATCH --error=%j.err
 
@@ -90,9 +91,9 @@ OpenMPI使用说明
   module load gcc
   module load openmpi/4.1.1-gcc-8.3.1
 
-  mpicc openmpitest.c -o openmpitest -fopenmp
+  mpicc openmpitest.c -o openmpitest -fopenmp || exit 1
 
-  mpirun -np 4 ./openmpitest
+  mpirun -np 4 --map-by slot:PE=8 --bind-to core ./openmpitest
 
 4. 使用如下命令提交作业：
 
@@ -117,16 +118,17 @@ pi2.0上的OpenMPI
 
 
 
-3. 在该目录下创建如下作业提交脚本openmpitest.slurm:
+3. 示例使用 4 个 MPI 进程，每个进程启动 8 个 OpenMP 线程，共需 32 个 CPU 核心。请在该目录下创建作业脚本 openmpitest.slurm：
 
 .. code::
 
   #!/bin/bash
 
   #SBATCH --job-name=openmpitest    
-  #SBATCH --partition=small     
-  #SBATCH --ntasks-per-node=1     
-  #SBATCH -n 4                     
+  #SBATCH --partition=cpu
+  #SBATCH -N 1
+  #SBATCH -n 4
+  #SBATCH --cpus-per-task=8
   #SBATCH --output=%j.out
   #SBATCH --error=%j.err
 
@@ -136,9 +138,9 @@ pi2.0上的OpenMPI
   module load gcc
   module load openmpi/3.1.5-gcc-9.2.0
 
-  mpicc openmpitest.c -o openmpitest -fopenmp
+  mpicc openmpitest.c -o openmpitest -fopenmp || exit 1
 
-  mpirun -np 4 ./openmpitest
+  mpirun -np 4 --map-by slot:PE=8 --bind-to core ./openmpitest
 
 4. 使用如下命令提交作业：
 

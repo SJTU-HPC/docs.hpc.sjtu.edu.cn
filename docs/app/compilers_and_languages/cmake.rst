@@ -20,19 +20,17 @@ CMake使用说明
 
 .. code::
 
-    mkdir cmaketest
-    cd  cmaketest
+    mkdir ~/cmaketest && cd ~/cmaketest
 
 
 2. 申请计算资源并加载所需模块：
 
 .. code::
 
-    srun -p 64c512g -n 10 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 2 --pty /bin/bash
 
     module purge
-    module load openmpi/4.1.1-gcc-11.2.0 
-    module load gcc/11.2.0
+    module load gcc/11.2.0 openmpi/4.1.1-gcc-11.2.0
     module load cmake/3.17.1-gcc-11.2.0
 
 
@@ -75,17 +73,15 @@ CMake使用说明
 
     message(STATUS "The CMAKE_VERSION is ${CMAKE_VERSION}.")
 
-    project(cmaketest)
+    project(cmaketest LANGUAGES CXX)
 
-    find_package(MPI REQUIRED)
+    find_package(MPI REQUIRED COMPONENTS CXX)
 
     message(STATUS "PROJECT_NAME is ${PROJECT_NAME}")
 
-    include_directories ("${MPI_CXX_INCLUDE_DIRS}")
-
     add_executable(${PROJECT_NAME} cmaketest.cpp )
 
-    target_link_libraries(${PROJECT_NAME} ${MPI_LIBRARIES})
+    target_link_libraries(${PROJECT_NAME} PRIVATE MPI::MPI_CXX)
 
 
 
@@ -93,20 +89,24 @@ CMake使用说明
 
 .. code::
 
-  mkdir build
-  cd build
-  cmake ../
-  make
+    cmake -S . -B build && cmake --build build
 
+6. 编译成功后用 ``exit`` 退出交互式作业。回到登录节点的 ``~/cmaketest`` 目录，将以下脚本保存为 ``run.slurm``，再执行 ``sbatch run.slurm``。编译只需要一个终端，运行时另行申请 10 个 MPI 任务。
 
-6. 调用MPI运行可执行文件:
+.. code:: bash
 
-.. code::
+    #!/bin/bash
+    #SBATCH -p 64c512g
+    #SBATCH -N 1
+    #SBATCH -n 10
+    #SBATCH -o %j.out
+    #SBATCH -e %j.err
 
-  mpirun -np 10 ./cmaketest
+    module purge
+    module load gcc/11.2.0 openmpi/4.1.1-gcc-11.2.0
+    mpirun -np "$SLURM_NTASKS" ./build/cmaketest
 
-
-7. 此时可以在终端看到如下输出结果：
+7. 作业结束后，在提交目录下的 ``作业号.out`` 中查看结果。主机名和输出顺序可能不同。
 
 .. code::
 
@@ -134,7 +134,7 @@ CMake使用说明
 
 .. code::
 
-  srun -p cpu -N 1 --ntasks-per-node 40    --pty /bin/bash
+  srun -p cpu -N 1 -n 1 -c 2 --pty /bin/bash
 
   module purge
   module load gcc/9.2.0
@@ -148,7 +148,20 @@ CMake使用说明
 
 5. 此步骤和上文完全相同；
 
-6. 此步骤和上文完全相同；
+6. 同样退出交互式作业并回到 ``~/cmaketest``。请用下面的 π 2.0 脚本保存为 ``run.slurm``，再执行 ``sbatch run.slurm`` 。
+
+.. code:: bash
+
+    #!/bin/bash
+    #SBATCH -p cpu
+    #SBATCH -N 1
+    #SBATCH -n 10
+    #SBATCH -o %j.out
+    #SBATCH -e %j.err
+
+    module purge
+    module load gcc/9.2.0 openmpi/3.1.5-gcc-9.2.0
+    mpirun -np "$SLURM_NTASKS" ./build/cmaketest
 
 7. 此步骤和上文完全相同；
 

@@ -17,7 +17,7 @@ OpenBLAS是一个开源的线性代数库，高效实现了BLAS(Basic Linear Alg
 链接OpenBLAS库
 --------------
 
-.. caution:: CPU平台(cpu, small, huge, 192c6t等队列)与ARM平台(arm128c256g队列)指令集不兼容，请勿混用两个平台的二进制程序。
+.. caution:: CPU平台(cpu, huge, 192c6t等队列)与ARM平台(arm128c256g队列)指令集不兼容，请勿混用两个平台的二进制程序。
 
 .. tip:: 请使用与OpenBLAS库相匹配的特定版本编译器以获得最佳性能。
 
@@ -142,10 +142,10 @@ sampleblas的源代码 ``sampleblas.c`` 内容如下：
 提交依赖OpenBLAS库的作业
 ------------------------
 
-.. caution:: CPU平台(cpu, small, huge, 192c6t等队列)与ARM平台(arm128c256g队列)指令集不兼容，请勿混用两个平台的二进制程序。
+.. caution:: CPU平台(cpu, huge, 192c6t等队列)与ARM平台(arm128c256g队列)指令集不兼容，请勿混用两个平台的二进制程序。
 
 作业成功运行的关键，是加载程序所依赖的软件模块。以 ``sampleblas`` 程序为例，它依赖GCC和OpenBLAS，因此需要在作业脚本中载入相应模块。
-此外，OpenBLAS采用OpenMP多线程并行，在作业脚本中为环境变量 ``NUM_OMP_THREADS`` 设置合理数值能达到最佳运行效果。
+本例只启动一个进程。用 ``--cpus-per-task`` 为该进程申请 CPU，并按 ``SLURM_CPUS_PER_TASK`` 设置线程数。使用 OpenMP 构建的 OpenBLAS 读取 ``OMP_NUM_THREADS``，使用 pthreads 构建的版本读取 ``OPENBLAS_NUM_THREADS``。
 
 在CPU平台提交依赖OpenBLAS库的作业
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -158,8 +158,9 @@ sampleblas的源代码 ``sampleblas.c`` 内容如下：
 
    #SBATCH --job-name=openblas       # 作业名
    #SBATCH --partition=cpu           # cpu队列
-   #SBATCH --ntasks-per-node=40      # 每节点核数
-   #SBATCH -n 40                     # 作业核心数40(一个节点)
+   #SBATCH -N 1
+   #SBATCH -n 1
+   #SBATCH --cpus-per-task=40
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
@@ -168,7 +169,8 @@ sampleblas的源代码 ``sampleblas.c`` 内容如下：
 
    module load openblas/0.3.7-gcc-9.2.0 gcc/9.2.0-gcc-4.8.5
 
-   export NUM_OMP_THREADS=40
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+   export OPENBLAS_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 
    time ./sampleblas
 
@@ -189,8 +191,9 @@ sampleblas的源代码 ``sampleblas.c`` 内容如下：
 
    #SBATCH --job-name=openblas       # 作业名
    #SBATCH --partition=arm128c256g   # ARM队列(arm128c256g)
-   #SBATCH --ntasks-per-node=128     # 每节点核数
-   #SBATCH -n 128                    # 作业核心数128(一个节点)
+   #SBATCH -N 1
+   #SBATCH -n 1
+   #SBATCH --cpus-per-task=128
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
@@ -199,7 +202,8 @@ sampleblas的源代码 ``sampleblas.c`` 内容如下：
 
    module load openblas/0.3.7-gcc-9.3.0 gcc/9.3.0-gcc-4.8.5
 
-   export NUM_OMP_THREADS=128
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+   export OPENBLAS_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 
    time ./sampleblas
 

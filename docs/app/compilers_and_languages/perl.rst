@@ -108,7 +108,7 @@ Perl的SLURM作业示例
    #!/bin/bash
 
    #SBATCH -J Perl
-   #SBATCH -p small
+   #SBATCH -p cpu
    #SBATCH --mail-type=end
    #SBATCH --mail-user=YOU@EMAIL.COM
    #SBATCH -o %j.out

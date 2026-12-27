@@ -70,7 +70,7 @@ Intel-MPI
    #!/bin/bash
 
    #SBATCH --job-name=mpihello
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    #SBATCH -n 2
@@ -80,7 +80,7 @@ Intel-MPI
 
    module load intel-parallel-studio/cluster.2019.5-intel-19.0.5
 
-   mpiicc mpihello.c -o mpihello
+   mpiicc mpihello.c -o mpihello || exit 1
 
    mpirun -np 2 ./mpihello
 

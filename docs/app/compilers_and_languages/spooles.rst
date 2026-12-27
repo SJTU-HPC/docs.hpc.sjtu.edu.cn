@@ -15,12 +15,10 @@ SPOOLES的全称是SParse Object Oriented Linear Equations Solver，中文名大
 
 .. code:: bash
 
-   srun -p 64c512g -N 1 -n 2 --pty /bin/bash
-   cd
-   mkdir spooles
-   cd spooles
-   wget http://www.netlib.org/linalg/spooles/spooles.2.2.tgz
-   tar xf spooles.2.2.tgz && rm -rf spooles.2.2.tgz
+   srun -p 64c512g -N 1 -n 1 -c 2 --pty /bin/bash
+   mkdir ~/spooles && cd ~/spooles &&
+       wget https://www.netlib.org/linalg/spooles/spooles.2.2.tgz &&
+       tar xf spooles.2.2.tgz
 
 然后，导入MPI环境
 ~~~~~~~~~~~~~~~~~
@@ -33,37 +31,30 @@ SPOOLES的全称是SParse Object Oriented Linear Equations Solver，中文名大
 接下来，修改 ``Make.inc`` 文件即可  
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-主要修改 ``CC`` 和 ``MPI_INSTALL_DIR`` 的位置即可
+确认加载的 Open MPI 提供 ``mpicc``，由编译器包装程序传入 MPI 的头文件和库路径。先检查实际命令和参数：
 
 .. code:: bash
 
-   将 
-   # CC = /opt/mpi/bin/mpicc
-   修改为
-   CC = /dssg/opt/icelake/linux-centos8-icelake/gcc-8.3.1/openmpi-4.1.1-me4z4iiamxv3l6efci5wcmjd2pk4rvye/bin/mpicc
+   command -v mpicc
+   mpicc --showme:compile
+   mpicc --showme:link
 
-   将 
-   MPI_INSTALL_DIR = /usr/local/mpich-1.0.13
-   修改为
-   MPI_INSTALL_DIR = /dssg/opt/icelake/linux-centos8-icelake/gcc-8.3.1/openmpi-4.1.1-me4z4iiamxv3l6efci5wcmjd2pk4rvye
+在解压目录的 ``Make.inc`` 中修改下列变量。请替换原文件中生效的赋值，确保没有其他同名设置覆盖它们。原文件中的 Solaris 编译器和 MPI 路径不适用于这里加载的 Open MPI。
 
-   将   
-   MPI_LIB_PATH = -L$(MPI_INSTALL_DIR)/lib/solaris/ch_p4
-   修改为
-   MPI_LIB_PATH = -L/dssg/opt/icelake/linux-centos8-icelake/gcc-8.3.1/openmpi-4.1.1-me4z4iiamxv3l6efci5wcmjd2pk4rvye/lib
+.. code:: make
 
-   将 
-   #  MPI_LIBS = $(MPI_LIB_PATH) -lmpi -lpthread
-   修改为
-   MPI_LIBS = $(MPI_LIB_PATH) -lmpi -lpthread
+   CC = mpicc
+   MPI_INSTALL_DIR =
+   MPI_INCLUDE_DIR =
+   MPI_LIB_PATH =
+   MPI_LIBS = -lpthread
 
 最后，执行编译命令
 ~~~~~~~~~~~~~~~~~~
 
 .. code:: bash
 
-   make lib
-   make
+   make lib && make
 
 成功的标志
 ~~~~~~~~~~
