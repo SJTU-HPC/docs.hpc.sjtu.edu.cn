@@ -21,11 +21,11 @@ GAMESS（General Atomic and Molecular Electronic Structure System）是一款由
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
-以选用gfortran为编译器，MKL为数学库，MPI并行编译为例
+以下示例使用 Intel Fortran 编译器（``ifort``）和 MKL 数学库，``install.info`` 中的 ``GMS_DDI_COMM`` 设置为 ``sockets``。
 
 .. code:: bash
    
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module purge
    module load intel-oneapi-compilers/2022.1.0 intel-oneapi-mkl/2022.1.0 intel-oneapi-mpi/2021.6.0
 
@@ -145,31 +145,30 @@ GAMESS（General Atomic and Molecular Electronic Structure System）是一款由
   
    make ddi
    make modules
-   make -j gamess
+   make -j 4 gamess
 
 6. 配置运行环境
 ~~~~~~~~~~~~~~~
 
-Gamess程序需要依靠rungms文件来调用可执行文件gamess.00.x，在编译后需调整rungms中的参数
-修改当前目录下的rungms文件，其中GMSPATH为rungms文件所在地址、SCR为临时文件所在目录
+在 ``rungms`` 中按实际安装位置设置 ``GMSPATH``，并确认 ``SCR`` 和 ``USERSCR`` 指向自己可写的目录。以下假定 GAMESS 安装在 ``~/app/gamess`` 且已创建 ``scr`` 子目录。
 
-.. code:: bash
+.. code:: csh
 
-   set SCR=~app/gamess/scr
-   set USERSCR=~/app/gamess/scr
-   set GMSPATH=~/app/gamess
+   set GMSPATH=$HOME/app/gamess
+   set SCR=$GMSPATH/scr
+   set USERSCR=$GMSPATH/scr
 
 7. 验证
 ~~~~~~~
 
-使用软件自带的测试示例进行测试，在当前路径下运行runall文件，并执行检查命令checktst
+在上面申请的计算节点上进行测试。请先核对本版本测试脚本所需的资源。如需多个 MPI 进程，请另按进程数申请资源。运行 ``runall`` 后执行 ``checktst``。
 
 .. code:: bash
 
    ./runall 00
    ./tests/standard/checktst
 
-得到如下内容表明验证算例全部通过
+请核对正常结束的算例数和每个算例的检查结果。以下日志中只有 49 个算例中的 48 个正常结束，且缺少 ``exam49.log``。应先检查第 49 个算例是否执行完成、日志路径是否正确，不能据此判定全部通过。
 
 .. code:: bash
 
