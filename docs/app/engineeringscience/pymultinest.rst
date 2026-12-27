@@ -15,7 +15,7 @@ PyMultiNest library provides programmatic access to MultiNest and PyCuba.
 
 .. code:: console
     
-    $ srun -p small -n 4 --pty /bin/bash
+    $ srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
     $ module load miniconda3
     $ conda create -n env4PyMultiNest -y
     $ source activate env4PyMultiNest

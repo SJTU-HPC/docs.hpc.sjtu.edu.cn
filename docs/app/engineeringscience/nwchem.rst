@@ -34,19 +34,26 @@ NWChem software can handle:
 
 .. code-block:: bash
 
-   wget https://nwchemgit.github.io/c240_631gs.nw
+   mkdir ~/nwchem-c240 && cd ~/nwchem-c240 && \
+       wget https://nwchemgit.github.io/c240_631gs.nw
 
-编辑文件，:abbr:`删除 (sed -i '6d' c240_631gs.nw)` 第6行的 ``scratch_dir /scratch`` 
+检查下载的输入文件。只有在存在 ``scratch_dir`` 且指定的目录不可用时，才需要把它改为有足够空间的可写目录。不要按行号删除，当前样例的第 6 行是空行。
 
 运行示例
 --------
+
+下面是 10 个 MPI 进程的提交示例。请先核对资源，再将脚本保存为同一目录下的 ``test.slurm``。
+
+.. warning::
+
+   样例中每个进程的 ``memory`` 配置包含 stack 2000 MB、heap 200 MB 和 global 2000 MB，合计 4200 MB，另有程序开销。π 2.0 的 ``cpu`` 队列每核配比为 4G。请按实际可用内存和算例需求调整资源或输入参数，避免作业因内存不足而退出。
 
 .. code-block:: bash
    :emphasize-lines: 3,7,15
 
    #!/bin/bash
    #SBATCH --job-name=nwchem
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    #SBATCH -N 1
@@ -70,7 +77,7 @@ NWChem software can handle:
 
    sbatch test.slurm
 
-运行结果见 ``c240_631gs.out``
+请检查 ``c240_631gs.out`` 中的收敛信息和警告。此性能测试输入将自洽迭代限制为 4 次，且 ``task dft energy ignore`` 允许任务失败后继续执行。作业结束并不代表计算已收敛。
 
 运行时间
 --------
@@ -88,4 +95,5 @@ NWChem software can handle:
 参考资料
 --------
 
--  `NWChem 文档 <https://nwchemgit.github.io/>`__
+-  `NWChem 内存设置 <https://nwchemgit.github.io/Memory.html>`__
+-  `NWChem TASK 指令和 ignore 选项 <https://nwchemgit.github.io/TASK.html>`__

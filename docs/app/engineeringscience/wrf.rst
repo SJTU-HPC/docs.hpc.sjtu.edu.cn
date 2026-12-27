@@ -107,7 +107,7 @@ geog_data_path的位置
 
 .. code:: bash
 
-   srun -n 20 -p 64c512g --pty /bin/bash
+   srun -N 1 -n 1 -c 20 -p 64c512g --pty /bin/bash
 
 编译WRF前导入所需的环境变量
 
@@ -134,33 +134,12 @@ geog_data_path的位置
    cd WRF-4.2.2/
    ./configure 
    
-可根据所需选择相应的参数，使用intel编译器编译WRF，可以选择15，可以多节点并行运行。
+本例使用 Intel 编译器进行多进程并行计算。请按编译器名称选择 ``INTEL (ifort/icc)`` 对应的 ``dmpar``。下面节选 WRF 4.2.2 的 Linux x86_64 菜单，应选第 15 项。其他版本的编号可能不同。
 
-.. code:: bash
+.. code:: text
 
-   Please select from among the following Linux x86_64 options:
+   13. (serial)  14. (smpar)  15. (dmpar)  16. (dm+sm)   INTEL (ifort/icc)
 
-    1. (serial)   2. (smpar)   3. (dmpar)   4. (dm+sm)   PGI (pgf90/gcc)
-    2. (serial)   6. (smpar)   7. (dmpar)   8. (dm+sm)   PGI (pgf90/pgcc): SGI MPT
-    3. (serial)  10. (smpar)  11. (dmpar)  12. (dm+sm)   PGI (pgf90/gcc): PGI accelerator
-   1.  (serial)  14. (smpar)  15. (dmpar)  16. (dm+sm)   INTEL (ifort/icc)
-                                           1.  (dm+sm)   INTEL (ifort/icc): Xeon Phi (MIC architecture)
-   2.  (serial)  19. (smpar)  20. (dmpar)  21. (dm+sm)   INTEL (ifort/icc): Xeon (SNB with AVX mods)
-   3.  (serial)  23. (smpar)  24. (dmpar)  25. (dm+sm)   INTEL (ifort/icc): SGI MPT
-   4.  (serial)  27. (smpar)  28. (dmpar)  29. (dm+sm)   INTEL (ifort/icc): IBM POE
-   5.  (serial)               31. (dmpar)                PATHSCALE (pathf90/pathcc)
-   6.  (serial)  33. (smpar)  34. (dmpar)  35. (dm+sm)   GNU (gfortran/gcc)
-   7.  (serial)  37. (smpar)  38. (dmpar)  39. (dm+sm)   IBM (xlf90_r/cc_r)
-   8.  (serial)  41. (smpar)  42. (dmpar)  43. (dm+sm)   PGI (ftn/gcc): Cray XC CLE
-   9.  (serial)  45. (smpar)  46. (dmpar)  47. (dm+sm)   CRAY CCE (ftn $(NOOMP)/cc): Cray XE and XC
-   10. (serial)  49. (smpar)  50. (dmpar)  51. (dm+sm)   INTEL (ftn/icc): Cray XC
-   11. (serial)  53. (smpar)  54. (dmpar)  55. (dm+sm)   PGI (pgf90/pgcc)
-   12. (serial)  57. (smpar)  58. (dmpar)  59. (dm+sm)   PGI (pgf90/gcc): -f90=pgf90
-   13. (serial)  61. (smpar)  62. (dmpar)  63. (dm+sm)   PGI (pgf90/pgcc): -f90=pgf90
-   14. (serial)  65. (smpar)  66. (dmpar)  67. (dm+sm)   INTEL (ifort/icc): HSW/BDW
-   15. (serial)  69. (smpar)  70. (dmpar)  71. (dm+sm)   INTEL (ifort/icc): KNL MIC
-   16. (serial)  73. (smpar)  74. (dmpar)  75. (dm+sm)   FUJITSU (frtpx/fccpx): FX10/FX100 SPARC64 IXfx/Xlfx   
-   
 修改configure.wrf
 
 .. code:: bash
@@ -172,9 +151,9 @@ geog_data_path的位置
 
 .. code:: bash
 
-   ./compile em_real 2>&1 | tee -a compile.log
+   ./compile em_real > compile.log 2>&1
 
-编译完成输出
+检查本次生成的 ``compile.log`` 和 ``main/`` 目录下的可执行文件。成功编译时日志包含
 
 .. code:: bash
 
@@ -190,11 +169,12 @@ geog_data_path的位置
 自定义编译WPS
 >>>>>>>>>>>>>>>
    
-导入如下环境变量
+在上一步编译完成的 ``WRF-4.2.2`` 目录下记录其绝对路径，再返回上级目录，使 WPS 与 WRF 位于同一层。
 
 .. code:: bash
                
-   export WRF_DIR=../WRF-4.2.2/
+   export WRF_DIR="$PWD"
+   cd ..
    export JASPERLIB=$DIR/jasper-1.900.1/lib/
    export JASPERINC=$DIR/jasper-1.900.1/include/
     
@@ -207,7 +187,7 @@ geog_data_path的位置
    cd WPS-4.2/
    ./configure
    
-根据个人所需选择所需版本，选择20多节点并行运行。
+本例输入为 ``.grib2`` 文件。使用 Intel 编译器并行编译时，应选择支持 GRIB2 的 ``dmpar``（下表第 19 项）。第 20 项 ``dmpar_NO_GRIB2`` 不支持本例数据。若菜单编号不同，请以选项名称为准。
 
 .. code:: bash
 
@@ -267,7 +247,19 @@ geog_data_path的位置
 
    ./compile
 
+编译后确认 ``geogrid.exe``、``ungrib.exe`` 和 ``metgrid.exe`` 均已生成。请用 ``exit`` 退出交互式作业。
 
+使用预编译版本时的注意事项
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+下列各平台的脚本按步骤分别提交。每段 ``#!/bin/bash`` 开头的脚本应保存为单独的文件，用 ``sbatch`` 提交。提交成功只表示进入调度系统，开始下一步前请检查上一步的日志和输出。
+
+- 请在独立的算例副本中操作。``link_grib.csh`` 会重建当前目录的 ``GRIBFILE.*`` 链接。该步骤和串行的 ``ungrib.exe`` 各使用一个任务。请按输入规模核对内存配额。
+- ``geogrid.exe``、``metgrid.exe`` 和 ``real.exe`` 直接执行时只启动一个进程。若要使用多个 MPI 进程，请先确认实际模块为 ``dmpar`` 版本，再按对应的 MPI 启动方式运行。仅修改 ``--ntasks-per-node`` 不会自动并行。
+- 检查各阶段的 ``Successful completion`` 信息。本例单个区域从 10 月 6 日 00 时到 8 日 00 时，每 6 小时一个时次，含首尾共应得到 9 个 ``met_em.d01.*`` 文件。
+- 运行 ``wrf.exe`` 前，先确认 ``real.exe`` 日志出现 ``SUCCESS EM_REAL INIT`` 并生成 ``wrfinput_d01`` 和 ``wrfbdy_d01``。并行计算完成后，检查本次的 ``rsl.out.0000`` 是否包含 ``SUCCESS COMPLETE WRF``。
+
+详见官方的 `WPS 使用指南 <https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/wps.html>`__ 和 `WRF 运行指南 <https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/running_wrf.html>`__。
 
 思源一号上使用预编译的WRF和WPS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -279,16 +271,15 @@ geog_data_path的位置
 
 .. code:: bash
 
-   mkdir ~/data && cd ~/data
-   mkdir WRF && cd WRF
-   cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/wrf-4.2/WPS-4.2 ./
+   mkdir -p ~/data && mkdir ~/data/WRF && cd ~/data/WRF && \
+       cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/wrf-4.2/WPS-4.2 ./
  
 2. 拷贝数据到WPS目录中进行数据处理
 
 .. code:: bash
 
-   cd WPS-4.2
-   cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/wrf-4.2/wrf_data/* ./
+   cd WPS-4.2 && \
+       cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/wrf-4.2/wrf_data/* ./
    
 3. namelist.wps文件内容设置如下：
 
@@ -370,13 +361,12 @@ geog_data_path的位置
    #SBATCH --job-name=test
    #SBATCH --partition=64c512g 
    #SBATCH -N 1
-   #SBATCH --ntasks-per-node=64
+   #SBATCH --ntasks-per-node=1
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    module load oneapi
    module load wps
-   link_grib.csh fnl_2016100*
-   cp ungrib/Variable_Tables/Vtable.GFS Vtable
+   ./link_grib.csh fnl_2016100*.grib2 && cp ungrib/Variable_Tables/Vtable.GFS Vtable
 
 6.从grib数据中提取所需要的气象参数
 
@@ -386,7 +376,7 @@ geog_data_path的位置
    #SBATCH --job-name=test
    #SBATCH --partition=64c512g 
    #SBATCH -N 1
-   #SBATCH --ntasks-per-node=64
+   #SBATCH --ntasks-per-node=1
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    module load oneapi
@@ -415,10 +405,8 @@ WRF运行
 
 .. code:: bash
 
-   cd ~/data
-   cd WRF
-   mkdir WRF-4.2.1 && cd WRF-4.2.1
-   cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/wrf-4.2/WRF-4.2.1/run/* ./
+   cd ~/data/WRF && mkdir WRF-4.2.1 && cd WRF-4.2.1 && \
+       cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/wrf-4.2/WRF-4.2.1/run/* ./
 
 2. 拷贝WPS生成的met文件到WRF-4.2.1目录
 
@@ -577,16 +565,15 @@ WRF运行
 
 .. code:: bash
 
-   mkdir ~/data && cd ~/data
-   mkdir WRF && cd WRF
-   cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/packet_1/WPS-4.3.1 ./
+   mkdir -p ~/data && mkdir ~/data/WRF && cd ~/data/WRF && \
+       cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/packet_1/WPS-4.3.1 ./
  
 2. 拷贝数据到WPS目录中进行数据处理
 
 .. code:: bash
 
-   cd WPS-4.3.1
-   cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/wrf_data/* ./
+   cd WPS-4.3.1 && \
+       cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/wrf_data/* ./
    
 3. namelist.wps文件内容设置如下：
 
@@ -668,13 +655,12 @@ WRF运行
    #SBATCH --job-name=test
    #SBATCH --partition=cpu
    #SBATCH -N 1
-   #SBATCH --ntasks-per-node=40
+   #SBATCH --ntasks-per-node=1
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    module load wrf/4.3.1-intel-2021.4.0
    
-   link_grib.csh fnl_2016100*
-   cp ungrib/Variable_Tables/Vtable.GFS Vtable
+   ./link_grib.csh fnl_2016100*.grib2 && cp ungrib/Variable_Tables/Vtable.GFS Vtable
 
 6.从grib数据中提取所需要的气象参数
 
@@ -684,7 +670,7 @@ WRF运行
    #SBATCH --job-name=test
    #SBATCH --partition=cpu
    #SBATCH -N 1
-   #SBATCH --ntasks-per-node=40
+   #SBATCH --ntasks-per-node=1
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    module load wrf/4.3.1-intel-2021.4.0
@@ -713,10 +699,8 @@ WRF运行
 
 .. code:: bash
 
-   cd ~/data
-   cd WRF
-   mkdir WRF-4.3.1 && cd WRF-4.3.1
-   cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/packet_1/WRF-master/run/* ./
+   cd ~/data/WRF && mkdir WRF-4.3.1 && cd WRF-4.3.1 && \
+       cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/packet_1/WRF-master/run/* ./
 
 2. 拷贝WPS生成的met文件到WRF-4.3.1目录
 
@@ -862,14 +846,14 @@ WRF运行
 ARM上运行WRF
 ~~~~~~~~~~~~~~~~
 
+以下假设已准备好与本例设置一致的 WPS 输出，且 ARM 节点能读取这些数据和运行所需的文件。若已在 π2.0 运行过算例，请为 ARM 新建独立的运行目录，避免混用结果。
+
 1. 由于WRF运行数据需要复杂的文件依赖关系，可先拷贝WRF目录中必要的文件到本地
 
 .. code:: bash
 
-   cd ~/data
-   cd WRF
-   mkdir WRF-4.3.1 && cd WRF-4.3.1
-   cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/packet_1/WRF-master/run/* ./
+   cd ~/data/WRF && mkdir WRF-4.3.1 && cd WRF-4.3.1 && \
+       cp -r /lustre/opt/contribute/cascadelake/wrf_cmaq/packet_1/WRF-master/run/* ./
 
 2. 拷贝WPS生成的met文件到WRF-4.3.1目录
 
@@ -1013,7 +997,7 @@ ARM上运行WRF
    mpirun wrf.exe
 
 
-运行结果(单位为：秒，越低越好)
+运行时间（时:分:秒）
 ------------------------------
 
 思源一号上WRF的运行时间

@@ -18,7 +18,7 @@ Basilisk基本使用
   #!/bin/bash
 
   #SBATCH -J test
-  #SBATCH -p small
+  #SBATCH -p cpu
   #SBATCH -o %j.out
   #SBATCH -e %j.err
   #SBATCH -n 1

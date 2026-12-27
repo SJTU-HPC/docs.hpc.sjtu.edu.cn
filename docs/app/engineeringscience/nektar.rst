@@ -56,7 +56,7 @@ Nektar++使用说明
    #!/bin/bash
 
    #SBATCH -J Nektar_test
-   #SBATCH -p small
+   #SBATCH -p cpu
    #SBATCH -n 1
    #SBATCH --ntasks-per-node=1
    #SBATCH -o %j.out

@@ -14,7 +14,7 @@ OpenSeesPy is free for research, education, and internal use. Commercial redistr
 
 .. code:: console
     
-    $ srun -p cpu -n 8 --pty /bin/bash
+    $ srun -p cpu -N 1 -n 1 -c 8 --pty /bin/bash
     $ module load miniconda3
     $ conda create -n openseespy python=3.6.8
     $ source activate openseespy

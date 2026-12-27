@@ -72,37 +72,32 @@ CMAQ（The Community Multiscale Air Quality Modeling System）是美国环境保
 
 此处使用CMAQ的核心可执行文件CCTM_v532.exe。
 
-首先拷贝CMAQ_Project到本地。
+首先拷贝 CMAQ_Project 到新建的工作目录。若目录已存在，请使用其他空目录并同步更改下文路径。
 
 .. code:: bash
 
-   mkdir ~/cmaq
-   cd ~/cmaq
-   cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/cmaq/CMAQ_Project ./
+   mkdir ~/cmaq && cd ~/cmaq && \
+       cp -r /dssg/opt/icelake/linux-centos8-icelake/oneapi-2021.4.0/wrf_cmaq/cmaq/CMAQ_Project ./
    
-然后将算例解压到CMAQ_Project下的data目录。
+将算例解压到项目的 ``data`` 目录。检查 ``GRIDDESC`` 在哪一层，避免多套一层目录或移动文件时覆盖已有数据。
 
 .. code:: bash
 
-   cd ~/cmaq/CMAQ_Project/data
-   cp -r /dssg/share/sample/cmaq/CMAQv5.3.2_Benchmark_2Day_Input.tar.gz ./
-   tar xf CMAQv5.3.2_Benchmark_2Day_Input.tar.gz
-   mv CMAQv5.3.2_Benchmark_2Day_Input/* ./
-   
-接下来根据运行核数修改可执行文件的内部参数。
+   mkdir -p ~/cmaq/CMAQ_Project/data && cd ~/cmaq/CMAQ_Project/data && \
+       tar xf /dssg/share/sample/cmaq/CMAQv5.3.2_Benchmark_2Day_Input.tar.gz && \
+       find . -name GRIDDESC -print
 
-修改的可执行文件为：~/cmaq/CMAQ_Project/CCTM/scripts/run_cctm_Bench_2016_12SE1.csh
+请编辑 ``~/cmaq/CMAQ_Project/CCTM/scripts/run_cctm_Bench_2016_12SE1.csh``。脚本会重新设置 ``INPDIR``，请在脚本内将它指向包含 ``GRIDDESC``、``icbc``、``emis`` 和 ``met`` 的输入目录。下面假设查找结果为 ``./2016_12SE1/GRIDDESC``。同时按 MPI 进程数设置进程网格，本例为 2 个节点各 64 个进程，计算 7 月 1 日和 2 日。
 
-.. code:: bash
+.. code:: csh
     
+   setenv INPDIR "$HOME/cmaq/CMAQ_Project/data/2016_12SE1"
    @ NPCOL  =  16; @ NPROW =  8
-   ### NPCOL*NPROW=运行数据的总核数。比如思源上使用2个节点共128核运行数据，参数配置如上
    set END_DATE   = "2016-07-02"
-   ### 运行时间为：7月1日-7月2日
    
-执行脚本设置如下，脚本的位置应在： `~/cmaq/CMAQ_Project/CCTM/scripts/` 。
+在 ``~/cmaq/CMAQ_Project/CCTM/scripts/`` 目录中保存并提交以下作业脚本。
 
-.. code:: bash
+.. code:: csh
 
    #!/bin/csh 
    #SBATCH --job-name=cmaq
@@ -112,8 +107,7 @@ CMAQ（The Community Multiscale Air Quality Modeling System）是美国环境保
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    
-   module load cmaq
-   setenv INPDIR /dssg/home/acct-hpc/hpchgc/data/cmaq/cmaq_test2/CMAQ_Project/data/2016_12SE1 
+   module load cmaq/5.3.2-oneapi-2021.4.0
    csh run_cctm_Bench_2016_12SE1.csh
    
 .. _Pi2.0上的CMAQ:
@@ -146,7 +140,7 @@ ARM上的CMAQ
    BCON_v54.exe、ICON_v54.exe、mcip.exe
    /lustre/opt/linux-openeuler22-aarch64/linux-centos8-aarch64/gcc-10.3.1/cmaq/CMAQ-CMAQv5.4_14Oct2022/PREP
 
-运行结果(单位为：秒，越低越好)
+运行时间（时:分:秒）
 ------------------------------
 
 思源一号上CMAQ的运行时间

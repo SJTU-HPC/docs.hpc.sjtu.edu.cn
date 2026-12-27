@@ -28,39 +28,41 @@ pi2.0上自定义编译FLASH
 
 .. code:: bash
 
-    srun -p small -n 4 --pty /bin/bash
+    srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
     module load mpich/3.4.2-gcc-9.2.0 hdf5/1.10.6-gcc-9.2.0
 
 - 编译并安装PnetCDF。Flash输出文件使用并行的NetCDF格式，因此需额外编译
 
 .. code:: bash
 
-    git clone https://github.com/Parallel-NetCDF/PnetCDF.git
-    cd PnetCDF
-    autoreconf -i
-    ./configure --prefix=(path_to_installation_pnetcdf) ## 用户可以自行指定pnetcdf的安装路径，此处使用(path_to_installation_pnetcdf)替代
-    make -j
-    make install
+    git clone https://github.com/Parallel-NetCDF/PnetCDF.git && cd PnetCDF && \
+        autoreconf -i && \
+        ./configure --prefix="$HOME/pnetcdf" && \
+        make -j "$SLURM_CPUS_PER_TASK" && make install
 
-- 配置Flash。本文档以配置Flash，生成2D Sedov爆炸问题源代码为例
+- 安装成功后，返回放有 FLASH 压缩包的上级目录。将下例中的 ``X.Y`` 换成实际版本号，按下载的文件名和解压目录调整命令。这里以二维 Sedov 爆炸问题为例。
 
 .. code:: bash
 
-    tar -xvf FLASHX.Y.tar ## 解压下载的Flash软件
-    cd FLASHX.Y
-    ./setup Sedov -auto ## 使用setup脚本配置Flash
+    cd .. && tar -xvf FLASHX.Y.tar && cd FLASHX.Y && ./setup Sedov -auto
 
 - 修改编译文件。配置完成后源目录下将生成object文件夹，其中包含配置Flash求解2D Sedov爆炸问题所需的流体动力学求解器、状态方程、网格单元等模块。但其中的编译文件Makefile.h为默认值，需将其中的MPI_PATH、HDF5_PATH和NCMPI_PATH变量进行修改（为便于展示，本示例只使用mpich、hdf5和pnetcdf三个依赖项）。
 
 .. code:: bash
 
-    cd object
-    vi Makefile.h ## 手动修改文件中的MPI_PATH、HDF5_PATH和NCMPI_PATH变量，如NCMPI_PATH=(path_to_installation_pnetcdf)，MPI_PATH和HDF5_PATH的路径可以使用env命令查看
-    make -j
+    cd object && vi Makefile.h
 
-- 编译结束。编译完成后将在object目录下生成名称为flash4的可执行文件
+- 将 ``NCMPI_PATH`` 设置为 ``echo "$HOME/pnetcdf"`` 显示的绝对路径，按加载的模块设置 ``MPI_PATH`` 和 ``HDF5_PATH``。保存后在 ``object`` 目录下编译，将生成的 ``flash4`` 复制到新建的运行目录。
 
-- 新建目录并编写以下Flash参数文件flash.par。参数文件使用官网提供示例（https://flash.rochester.edu/site/flashcode/user_support/flash4_ug_4p62/node13.html）
+.. code:: bash
+
+    make -j "$SLURM_CPUS_PER_TASK" && mkdir ~/flash-run && cp ./flash4 ~/flash-run/
+
+- 确认复制成功后用 ``exit`` 退出交互式作业。回到登录节点，进入运行目录，按 `官方示例 <https://flash.rochester.edu/site/flashcode/user_support/flash4_ug_4p62/node13.html>`__ 编写 ``flash.par``。
+
+.. code:: bash
+
+    cd ~/flash-run
 
 .. code:: bash
 
@@ -83,7 +85,7 @@ pi2.0上自定义编译FLASH
     plot_var_3 = "pres"
     sim_profFileName = "/dev/null"
 
-- 编写脚本。在此目录下编写以下flash.slurm脚本，其中(path_to_installation_flash)为flash安装路径，
+- 在同一目录下编写 ``flash.slurm``。
 
 .. code:: bash
 
@@ -102,7 +104,8 @@ pi2.0上自定义编译FLASH
     ulimit -s unlimited
     ulimit -l unlimited
 
-    mpirun -np $SLURM_NTASKS (path_to_installation_flash)/object/flash4 -par_file flash.par
+    export LD_LIBRARY_PATH="$HOME/pnetcdf/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    mpirun -np "$SLURM_NTASKS" ./flash4 -par_file flash.par
 
 - 使用 ``sbatch`` 提交作业：
 
@@ -110,12 +113,13 @@ pi2.0上自定义编译FLASH
 
    sbatch flash.slurm
 
-- 编译结束后在当前目录下生成如下文件：
+- 作业运行后在当前目录下生成输出文件，例如：
 
 .. code:: bash
 
     ./
     ├── amr_runtime_parameters.dump
+    ├── flash4
     ├── flash.par
     ├── flash.slurm
     ├── LargestSummary.out

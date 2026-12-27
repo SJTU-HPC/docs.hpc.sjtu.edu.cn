@@ -36,6 +36,10 @@ MNDO等）和经典力场（AMBER，CHARMM等）。CP2K可以使用NEB或二聚�
 | 8.2       | |arm|   | spack    | cp2k/8.2-gcc-10.3.1                          | Kunpeng  |
 +-----------+---------+----------+---------------------------------------------------------+
 
+运行示例前，先将对应版本的 ``H2O-256.inp`` 保存到作业提交目录（`8.2 <https://raw.githubusercontent.com/cp2k/cp2k/v8.2.0/benchmarks/QS/H2O-256.inp>`__、`2023.2 <https://raw.githubusercontent.com/cp2k/cp2k/v2023.2/benchmarks/QS/H2O-256.inp>`__、`2024.1 <https://raw.githubusercontent.com/cp2k/cp2k/v2024.1/benchmarks/QS/H2O-256.inp>`__）。``cp2k.psmp`` 支持 MPI 和 OpenMP，以下 CPU 算例每个 MPI 进程使用 1 个线程。
+
+三个版本的算例均需要 ``GTH_BASIS_SETS`` 和 ``POTENTIAL``。若提示找不到这些文件，请检查模块提供的数据目录。也可以将 ``CP2K_DATA_DIR`` 设为实际存放这两个文件的目录，或将匹配版本的文件放在作业目录。
+
 思源一号上的CP2K
 --------------------
 
@@ -90,6 +94,7 @@ MNDO等）和经典力场（AMBER，CHARMM等）。CP2K可以使用NEB或二聚�
     ulimit -s unlimited
     ulimit -l unlimited
 
+    export OMP_NUM_THREADS=1
     INPUT_FILE=H2O-256.inp
     mpirun -np $SLURM_NTASKS cp2k.psmp ${INPUT_FILE}
 
@@ -121,13 +126,11 @@ MNDO等）和经典力场（AMBER，CHARMM等）。CP2K可以使用NEB或二聚�
     INPUT_FILE=H2O-256.inp
     mpirun -np $SLURM_NTASKS --mca opal_common_ucx_opal_mem_hooks 1 -x OMP_NUM_THREADS=1 cp2k.psmp ${INPUT_FILE}
 
-并使用如下指令提交：
+根据所选版本和节点类型，只提交对应的一个脚本。例如使用 CPU 版 2024.1：
 
 .. code:: bash
 
-    $ sbatch cp2k-8.2-cpu.slurm
-    $ sbatch cp2k-2024.1-cpu.slurm
-    $ sbatch cp2k-8.2-gpu.slurm
+    sbatch cp2k-2024.1-cpu.slurm
 
 
 π 集群上的CP2K
@@ -138,8 +141,7 @@ MNDO等）和经典力场（AMBER，CHARMM等）。CP2K可以使用NEB或二聚�
 π 集群上CPU版本cp2k示例脚本cp2k-2024.1-cpu.slurm
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-在 cpu 队列上，总共使用 80 核
-cpu 队列每个节点配有 40核，所以这里使用了 2 个节点：
+在 cpu 队列上申请 1 个节点，使用 40 核。
 
 .. code:: bash
 
@@ -159,6 +161,7 @@ cpu 队列每个节点配有 40核，所以这里使用了 2 个节点：
    ulimit -s unlimited
    ulimit -l unlimited
 
+   export OMP_NUM_THREADS=1
    INPUT_FILE=H2O-256.inp
    mpirun -np $SLURM_NTASKS cp2k.psmp ${INPUT_FILE}
 
@@ -186,19 +189,20 @@ cpu 队列每个节点配有 40核，所以这里使用了 2 个节点：
    ulimit -s unlimited
    ulimit -l unlimited
 
+   export OMP_NUM_THREADS=1
    INPUT_FILE=H2O-256.inp
-   mpirun -np $SLURM_NPROCS cp2k.psmp ${INPUT_FILE}
+   mpirun -np $SLURM_NTASKS cp2k.psmp ${INPUT_FILE}
 
-并使用如下指令提交：
+例如，提交 2023.2 版本的脚本。若使用 2024.1，请将文件名换为 ``cp2k-2024.1-cpu.slurm``。
 
 .. code:: bash
 
-   $ sbatch cp2k-2024.1-cpu.slurm
+   sbatch cp2k-2023.2-cpu.slurm
 
 ARM集群上的cp2k
 -------------------
 
-ARM集群中已经预装了CP2K，可在 `ARM 节点 <../login/index.html#arm>`__\ 查看调用。
+请通过 :doc:`ARM 集群登录入口 </login/sshlogin>` 登录，使用 ``module avail cp2k`` 查看可用版本。
 
 ARM集群上Slurm脚本 cp2k.slurm
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -222,10 +226,11 @@ ARM集群上Slurm脚本 cp2k.slurm
    ulimit -s unlimited
    ulimit -l unlimited
 
+   export OMP_NUM_THREADS=1
    INPUT_FILE=H2O-256.inp
    mpirun -np $SLURM_NTASKS cp2k.psmp ${INPUT_FILE} 
 
-在 `ARM 节点 <../login/index.html#arm>`__\ 使用如下命令提交作业：
+在 ARM 集群上提交作业：
 
 .. code:: bash
 

@@ -38,6 +38,8 @@ FEPX是一款用于多晶塑性的有限元软件包，与Neper配合使用。
 自定义编译Neper和FEPX
 ~~~~~~~~~~~~~~~~~~~~~
 
+以下各步在计算节点上执行。两个编译示例使用 CMake 3.13 或以上版本。请在自己的工作目录下分别准备源码和构建目录。
+
 自安装依赖库
 >>>>>>>>>>>>
 
@@ -80,40 +82,24 @@ FEPX是一款用于多晶塑性的有限元软件包，与Neper配合使用。
 
 .. code:: bash
 
-   git clone https://github.com/rquey/neper.git
-   cd ~/neper/src
-   mkdir build
-   cd build
-   cmake -DCMAKE_INSTALL_PREFIX=~/neper/build ..
-   cmake -DCMAKE_INSTALL_PREFIX_COMPLETION=~/completions .. 
-   make
-   make install
-   
-可根据所需选择安装的目录，思源一号上的预编译版本安装目录如下：
+   git clone --branch v4.6.1 https://github.com/neperfepx/neper.git neper-4.6.1 && \
+       cmake -S neper-4.6.1/src -B neper-build \
+       -DCMAKE_INSTALL_PREFIX="$HOME/neper/build" \
+       -DCMAKE_INSTALL_PREFIX_COMPLETION="$HOME/completions" && \
+       cmake --build neper-build --target install
 
-.. code:: bash
-
-   cmake -DCMAKE_INSTALL_PREFIX=/dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/neper-v4.6.1/build ..
-   cmake -DCMAKE_INSTALL_PREFIX_COMPLETION=/dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/neper-v4.6.1/completions ..
-   
 自定义编译FEPX
->>>>>>>>>>>>>>>
+>>>>>>>>>>>>>>
+
+将 `FEPX v1.3.0 源码包 <https://codeload.github.com/neperfepx/FEPX/zip/refs/tags/v1.3.0>`__ 保存为 ``FEPX-1.3.0.zip``。解压得到的目录为大写的 ``FEPX-1.3.0``。请区分源码目录和安装目录。
 
 .. code:: bash
 
-   unzip FEPX-1.3.0.zip
-   cd fepx-1.3.0/src
-   mkdir build
-   cd build
-   cmake -DCMAKE_INSTALL_PREFIX=~/fepx-v1.3.0 ..
-   make
-   make install
+   unzip FEPX-1.3.0.zip && \
+       cmake -S FEPX-1.3.0/src -B fepx-build -DCMAKE_INSTALL_PREFIX="$HOME/fepx-v1.3.0" && \
+       cmake --build fepx-build --target install
 
-可根据所需选择安装的目录，思源一号上的预编译版本安装目录如下：
-
-.. code:: bash
-
-   cmake -DCMAKE_INSTALL_PREFIX=/dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/fepx-v1.3.0 ..
+若使用自行安装的版本，加载编译时的依赖，并将 ``$HOME/neper/build/bin`` 和 ``$HOME/fepx-v1.3.0/bin`` 加到 ``PATH`` 前面。不要把安装目录设为平台的共享软件目录。
 
 思源一号上使用预编译的Neper和FEPX
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -130,13 +116,29 @@ FEPX是一款用于多晶塑性的有限元软件包，与Neper配合使用。
    export PATH=/dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/neper-v4.6.1/build/bin:$PATH
    export PATH=/dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/fepx-v1.3.0/bin:$PATH
 
-可将上述命令写入mysource.sh文件，每次仅需source mysource.sh即可调用
+将上述命令保存为 ``mysource.sh``。可将以下脚本头及后面五个步骤的命令按顺序写入同一个 ``fepx.slurm``，在含 ``mysource.sh`` 的目录执行 ``sbatch fepx.slurm``。请使用新的工作目录。网格划分为 4 份，对应 4 个 MPI 进程。
+
+.. code:: bash
+
+   #!/bin/bash
+   #SBATCH -p 64c512g
+   #SBATCH -N 1
+   #SBATCH -n 4
+   #SBATCH -c 1
+   #SBATCH --output=%j.out
+   #SBATCH --error=%j.err
+
+   set -e
+   source ./mysource.sh
+   export OMP_NUM_THREADS=1
+
 
 Step1-Create microstructure
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 .. code:: bash
    
+   mkdir fepx_example && cd fepx_example || exit 1
    neper -T -n 50 -reg 1 -morpho gg -o simulation
    neper -V simulation.tess -datacellcol id -print Image_Polycrystal
 
@@ -160,24 +162,27 @@ Step-3 Apply material properties, BC and simulate;将 “simulation.config” �
 
 .. code:: bash
 
-   cp /dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/fepx-v1.3.0/data/simulation.config ~
-   fepx
+   cp /dssg/opt/icelake/linux-centos8-icelake/gcc-11.2.0/fepx-v1.3.0/data/simulation.config .
+   mpirun -np 4 fepx
+
+使用自编译版本时，请根据算例指定配置文件路径。上游 v1.3.0 的 `单轴加载示例 <https://github.com/neperfepx/FEPX/blob/v1.3.0/examples/1_uniaxial/simulation.config>`__ 位于源码包内的 ``examples/1_uniaxial/simulation.config``。本例后处理需要第 2 步的坐标和应力输出。
 
 Step-4 Postprocess raw results
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 .. code:: bash
 
-   neper -S .
+   cd ..
+   neper -S fepx_example
 
-运行后当前文件夹生成.sim文件
+在当前目录生成 ``fepx_example.sim`` 目录。
 
 step-5 Visualize the results
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 .. code:: bash
 
-   neper -V ../fepx_example.sim \
+   neper -V fepx_example.sim \
    -simstep 2 \
    -datanodecoo coo \
    -dataelt1drad 0.004 \

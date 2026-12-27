@@ -16,7 +16,7 @@ DeePMD-kit是一种基于机器学习的分子动力学模拟方法，该方法�
 
 .. code:: bash
 
-   srun -p a100 -n 6 --gres=gpu:1 --pty /bin/bash #申请计算资源
+   srun -p a100 -N 1 -n 1 -c 6 --gres=gpu:1 --pty /bin/bash #申请计算资源
    module load miniconda3 #加载模块
    module load cuda/11.6.2 #加载的cuda模块版本需要和安装的cudatoolkit版本一致
    conda create -n deepmd deepmd-kit=2.2.7=*gpu libdeepmd=*=*gpu lammps-dp cudatoolkit=11.6 horovod -c https://conda.deepmodeling.org #创建名为deepmd的环境
@@ -37,14 +37,13 @@ DeePMD-kit是一种基于机器学习的分子动力学模拟方法，该方法�
    unzip Chapter13-tutorial-master.zip #解压下载的示例文件
    cd Chapter13-tutorial-master
 
-DP模型训练
-~~~~~~~~~~~
+压缩已有的 DP 模型
+~~~~~~~~~~~~~~~~~~~~~
 
-此步骤是提取经过训练的神经网络模型，生成冻结模型graph.pb，并压缩
+示例已提供冻结模型 ``graph.pb``，可直接压缩。只有自己完成训练并有检查点文件时，才需要在训练目录运行 ``dp freeze``。压缩后的文件名应与 ``input.lammps`` 中的 ``pair_style deepmd graph_compressed.pb`` 一致。
 
 .. code:: bash
 
-   dp freeze -o graph.pb
    dp compress -i graph.pb -o graph_compressed.pb -t methane_param.json
 
 基于DP模型的MD模拟
@@ -52,9 +51,16 @@ DP模型训练
 
 冻结模型可用于反应MD模型，以探索甲烷燃烧过程的详细反应机理。此处的MD模拟过程由LAMMPS程序完成（LAMMPS已在生成deepmd环境时完成创建）。体系中包含100个甲烷分子和200个氧气分子，下载的data.methane文件中包含系统初始原子坐标信息。input.lammps文件则包含了调用LAMMPS程序的关键参数
 
+示例的 ``input.lammps`` 默认运行 1000 万步。若只想检查流程，在新解压的示例目录中确认压缩成功，再生成一份 1000 步的短测试输入，保留原文件。若短测试文件已存在或匹配失败，请检查文件后再运行。
+
 .. code:: bash
 
-   lmp -i input.lammps
+   (
+       set -eC
+       test -s graph_compressed.pb
+       sed -E 's/^variable[[:space:]]+NSTEPS[[:space:]]+equal[[:space:]]+10000000[[:space:]]*$/variable NSTEPS equal 1000/' input.lammps > input-short.lammps
+       grep -x 'variable NSTEPS equal 1000' input-short.lammps && lmp -i input-short.lammps
+   )
    conda deactivate #退出deepmd环境 
 
 参考资料

@@ -165,7 +165,7 @@ ROMS3.6依赖的软件及其版本
 
    #!/bin/bash
    #SBATCH --job-name=ROMS
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1
    #SBATCH --ntasks-per-node=4
    #SBATCH --output=%j.out

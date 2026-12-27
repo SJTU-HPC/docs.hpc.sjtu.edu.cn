@@ -43,14 +43,12 @@ OpenFOAM基本使用
 思源一号上的openfoam-org7(Spack构建)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-1. 从openfoam-org7的安装目录中将tutorials目录整个复制到自己目录下openfoamTest1目录中：
+1. 从openfoam-org7的安装目录中将tutorials目录整个复制到新建的 ``motorBike-org7`` 目录中。若目录已存在，请换用其他新目录，不要覆盖已有计算结果。
 
 .. code:: bash
    
    module load openfoam-org/7-gcc-11.2.0-openmpi
-   mkdir openfoamTest1
-   cd openfoamTest1
-   cp -rv $FOAM_TUTORIALS  ./
+   mkdir motorBike-org7 && cd motorBike-org7 && cp -r "$FOAM_TUTORIALS" ./
 
 2. 为了运行motorBike算例(多核并行)，执行以下命令进入相对应目录：
 
@@ -75,7 +73,8 @@ OpenFOAM基本使用
    ulimit -s unlimited
    ulimit -l unlimited
    
-   module load openmpi/4.1.1-gcc-11.2.0
+   module load openmpi/4.1.1-gcc-11.2.0 openfoam-org/7-gcc-11.2.0-openmpi || exit 1
+   set -e
   
    cp $FOAM_TUTORIALS/resources/geometry/motorBike.obj.gz constant/triSurface/ 
    surfaceFeatures 
@@ -124,14 +123,12 @@ OpenFOAM基本使用
 
 思源一号上的openfoam2106(Spack构建)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-1. 从openfoam2106的安装目录中将tutorials目录整个复制到自己目录下openfoamTest1目录中：
+1. 从openfoam2106的安装目录中将tutorials目录整个复制到新建的 ``motorBike-2106`` 目录中。若目录已存在，请换用其他新目录，不要覆盖已有计算结果。
 
 .. code:: bash
    
    module load openfoam/2106-gcc-8.3.1-openmpi
-   mkdir openfoamTest1
-   cd openfoamTest1
-   cp -rv $FOAM_TUTORIALS  ./
+   mkdir motorBike-2106 && cd motorBike-2106 && cp -r "$FOAM_TUTORIALS" ./
 
 2. 为了运行motorBike算例(多核并行)，执行以下命令进入相对应目录：
 
@@ -156,9 +153,8 @@ OpenFOAM基本使用
    ulimit -s unlimited
    ulimit -l unlimited
    
-   module load openmpi/4.1.1-gcc-8.3.1
-   
-   ./Allclean
+   module load openmpi/4.1.1-gcc-8.3.1 openfoam/2106-gcc-8.3.1-openmpi || exit 1
+
    ./Allrun
 
 4. 使用 ``sbatch`` 提交作业：
@@ -202,14 +198,12 @@ pi2.0上的openfoam-org7(Spack构建)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
-1. 从openfoam-org7的安装目录中将tutorials目录整个复制到自己目录下openfoamTest1目录中：
+1. 从openfoam-org7的安装目录中将tutorials目录整个复制到新建的 ``cavity-org7`` 目录中。若目录已存在，请换用其他新目录，不要覆盖已有计算结果。
 
 .. code:: bash
 
    module load openfoam-org/7-gcc-7.4.0-openmpi
-   mkdir openfoamTest1
-   cd openfoamTest1
-   cp -rv $FOAM_TUTORIALS  ./
+   mkdir cavity-org7 && cd cavity-org7 && cp -r "$FOAM_TUTORIALS" ./
    
      
 
@@ -247,7 +241,7 @@ system目录主要包含计算时间和数值求解格式等计算参数。
    #!/bin/bash
 
    #SBATCH --job-name=openfoam       # 作业名
-   #SBATCH --partition=small         # small队列
+   #SBATCH --partition=cpu           # cpu队列
    #SBATCH --ntasks-per-node=1       # 每节点核数
    #SBATCH -n 1                      # 作业核心数
    #SBATCH --output=%j.out
@@ -256,10 +250,9 @@ system目录主要包含计算时间和数值求解格式等计算参数。
    ulimit -s unlimited
    ulimit -l unlimited
 
-   #module load openfoam-org/7-gcc-7.4.0-openmpi
+   module load openfoam-org/7-gcc-7.4.0-openmpi || exit 1
 
-   blockMesh
-   icoFoam
+   blockMesh && icoFoam
 
 5. 使用 ``sbatch`` 提交作业：
 
@@ -326,6 +319,10 @@ system目录主要包含计算时间和数值求解格式等计算参数。
 以OpenFOAM-org7为例
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. warning::
+
+   以下为基于 CentOS 7 的历史示例。`CentOS 7 已停止维护 <https://www.centos.org/centos-linux/>`__，构建前请参照 :doc:`容器章节 </container/index>` 确认当前支持的镜像、代理及软件源，按需调整 ``%post`` 中的配置。构建节点的 ``build`` 账号由多人共用，节点每天 23:59 清空数据，请预留构建和转移时间，只在自己的临时目录内操作。
+
 1. 从pi2.0登录节点跳转至容器构建节点(只能从pi2.0跳转，思源一号不行)：
 
 .. code:: bash
@@ -336,7 +333,7 @@ system目录主要包含计算时间和数值求解格式等计算参数。
 
 .. code:: bash
 
-    cd $(mktemp -d)
+    workdir=$(mktemp -d) && cd "$workdir" || exit 1
 
   
 3. 创建如下镜像定义文件openfoam7-gcc4-openmpi4-centos7.def，可按需修改：
@@ -404,17 +401,7 @@ system目录主要包含计算时间和数值求解格式等计算参数。
 
       ### Compile and install
       . etc/bashrc 
-      ./Allwmake -j$(nproc) 2>&1 | tee log.Allwmake
-
-      ### Clean-up environment
-      rm -rf platforms/$WM_OPTIONS/applications
-      rm -rf platforms/$WM_OPTIONS/src
-
-      cd $base/ThirdParty-$vrs
-      rm -rf build
-      rm -rf gcc-* gmp-* mpfr-* binutils-* boost* ParaView-* qt-*
-
-      strip $FOAM_APPBIN/*
+      ./Allwmake -j 2 > log.Allwmake 2>&1 || exit 1
 
       ### Source bashrc at runtime
       echo '. /opt/OpenFOAM/OpenFOAM-7/etc/bashrc' >> $SINGULARITY_ENVIRONMENT
@@ -437,7 +424,7 @@ system目录主要包含计算时间和数值求解格式等计算参数。
       echo "OpenFOAM installation is available under $WM_PROJECT_DIR"
       echo
    
-4. 执行以下命令构建镜像，大约会消耗2-3小时：
+4. 在构建节点上按平台规定构建镜像。请根据允许的资源调整编译并行度。以往耗时约 2 到 3 小时，实际耗时和镜像大小可能不同。
 
 .. code:: bash
 
@@ -446,54 +433,20 @@ system目录主要包含计算时间和数值求解格式等计算参数。
      sjtuhpc/centos7-singularity:x86 \
      singularity build /home/singularity/openfoam7-gcc4-openmpi4-centos7.sif /home/singularity/openfoam7-gcc4-openmpi4-centos7.def
 
-5. 将构建出的容器镜像传回自己家目录的根目录(用户需根据自身具体情况将hpcpzz@login2进行修改，和自己对应起来)：
+5. 将镜像传回自己的家目录。将 ``YOUR_USERNAME`` 换为自己的用户名，并确认目标目录没有需要保留的同名文件。
 
 .. code:: bash
 
-   scp ./openfoam7-gcc4-openmpi4-centos7.sif hpcpzz@login2:~/
+   scp ./openfoam7-gcc4-openmpi4-centos7.sif YOUR_USERNAME@pilogin1:~/
 
-6. 回到自己的家目录，测试镜像是否能够正常使用：
-
-.. code:: bash
-
-   singularity exec ./openfoam7-gcc4-openmpi4-centos7.sif blockMesh
-
-7. 得到以下结果则表示镜像构建成功：
+6. 确认传输成功后用 ``exit`` 退出共享构建节点。在自己的登录环境中检查镜像里的 ``blockMesh`` 能否启动。使用 ``-help`` 无需准备算例。
 
 .. code:: bash
 
-   /*---------------------------------------------------------------------------*\
-    =========                 |
-    \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-     \\    /   O peration     | Website:  https://openfoam.org
-       \\  /    A nd           | Version:  7
-        \\/     M anipulation  |
-   \*---------------------------------------------------------------------------*/
-   Build  : 7
-   Exec   : /opt/OpenFOAM/OpenFOAM-7/platforms/linux64GccDPInt32Opt/bin/blockMesh
-   Date   : Nov 25 2022
-   Time   : 13:30:41
-   Host   : "cas332.pi.sjtu.edu.cn"
-   PID    : 174880
-   I/O    : uncollated
-   Case   : /lustre/home/acct-hpc/hpcpzz
-   nProcs : 1
-   fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)
-   allowSystemOperations : Allowing user-supplied system call operations
+   cd "$HOME" && \
+       singularity exec ./openfoam7-gcc4-openmpi4-centos7.sif blockMesh -help
 
-   // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-   Create time
-
-
-
-   --> FOAM FATAL ERROR: 
-   cannot find file "/lustre/home/acct-hpc/hpcpzz/system/controlDict"
-
-      From function virtual Foam::autoPtr<Foam::ISstream> Foam::fileOperations::uncollatedFileOperation::readStream(Foam::regIOobject&, const Foam::fileName&, const Foam::word&, bool) const
-      in file global/fileOperations/uncollatedFileOperation/uncollatedFileOperation.C at line 538.
-
-   FOAM exiting
-
+7. 正常输出帮助信息且退出状态为 0，表示可以启动该命令。要验证网格生成，请进入包含 ``system/controlDict`` 和 ``system/blockMeshDict`` 的算例目录再运行 ``blockMesh``。若出现 ``FOAM FATAL ERROR`` 并提示找不到 ``system/controlDict``，请先检查当前目录和算例文件。
 
 
 在自己的目录下自行源码编译OpenFOAM
@@ -502,13 +455,19 @@ system目录主要包含计算时间和数值求解格式等计算参数。
 以OpenFOAM-org10为例
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-1. 从登录节点申请计算资源：
+1. 按登录的集群选择一条命令申请计算资源。
+
+π2.0：
 
 .. code:: bash
 
-   srun -p cpu -N 1 --ntasks-per-node=40  --pty /bin/bash(思源一号)
-   或者
-   srun -p 64c512g -n 10 --pty /bin/bash(pi2.0)
+   srun -p cpu -N 1 -n 1 -c 40 --pty /bin/bash
+
+思源一号：
+
+.. code:: bash
+
+   srun -p 64c512g -N 1 -n 1 -c 10 --pty /bin/bash
 
 2. 加载编译所需模块：
 
@@ -517,30 +476,47 @@ system目录主要包含计算时间和数值求解格式等计算参数。
    module load gcc
    module load openmpi
 
-3. 执行以下命令源码编译openfoam10 (其中10为版本号，用户可根据自身需求改为7，8，9)：
+3. 编译 OpenFOAM 10。以下假设 ``~/OpenFOAM`` 尚不存在。请根据实际安装目录加载环境。将编译并行度限制在申请的 CPU 数以内。
 
 .. code:: bash
 
-   cd $HOME 
-   mkdir OpenFOAM 
-   cd OpenFOAM 
-   git clone https://github.com/OpenFOAM/OpenFOAM-10.git 
-   git clone https://github.com/OpenFOAM/ThirdParty-10.git 
-   source OpenFOAM-10/etc/bashrc 
-   cd OpenFOAM-10 
-   ./Allwmake -j 
-   sed -i '$a source $HOME/OpenFOAM/OpenFOAM-10/etc/bashrc' $HOME/.bashrc
+   mkdir "$HOME/OpenFOAM" && cd "$HOME/OpenFOAM" && \
+       git clone https://github.com/OpenFOAM/OpenFOAM-10.git && \
+       git clone https://github.com/OpenFOAM/ThirdParty-10.git
 
-4. 测试是否编译成功:
+确认下载完整后，在 ``~/OpenFOAM`` 下执行以下命令。
 
 .. code:: bash
 
-   cd $HOME/OpenFOAM/OpenFOAM-10/tutorials/multiphase/interFoam/RAS/DTCHull
-   ./Allrun
+   source OpenFOAM-10/etc/bashrc
+   cd OpenFOAM-10 && ./Allwmake -j "$SLURM_CPUS_PER_TASK" && blockMesh -help
 
+4. 检查编译日志和帮助输出。完成后用 ``exit`` 退出交互式作业。如需运行 DTCHull 算例，请单独保存以下脚本为 ``dtchull.slurm``。该版本的 ``system/decomposeParDict`` 指定了 8 个子域，``Allrun`` 会启动并行计算。脚本为每次作业创建独立副本，避免在源码目录中重建网格或混用旧结果。
 
+.. code:: bash
 
+   #!/bin/bash
+   #SBATCH -N 1
+   #SBATCH -n 8
+   #SBATCH --output=%j.out
+   #SBATCH --error=%j.err
 
+   module load gcc openmpi || exit 1
+   source "$HOME/OpenFOAM/OpenFOAM-10/etc/bashrc"
+   case_dir="DTCHull-$SLURM_JOB_ID"
+   mkdir "$case_dir" && \
+       cp -r "$FOAM_TUTORIALS/multiphase/interFoam/RAS/DTCHull/." "$case_dir/" && \
+       cd "$case_dir" && ./Allrun
+
+5. 在有写权限的目录下按所在集群选择一条命令提交。作业结束后请检查算例副本中的 ``log.*`` 日志。
+
+.. code:: bash
+
+   sbatch -p cpu dtchull.slurm       # π2.0
+
+.. code:: bash
+
+   sbatch -p 64c512g dtchull.slurm   # 思源一号
 
 参考资料
 --------

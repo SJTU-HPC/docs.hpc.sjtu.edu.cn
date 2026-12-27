@@ -13,54 +13,37 @@ ABACUS是一个专为大规模电子结构模拟而设计的开源软件包。�
 
 π和思源一号集群已经安装好了ABACUS运行环境。要运行模拟，请遵循以下步骤。
 
-1. 申请计算节点
+在含有计算输入文件的数据目录中保存以下脚本为 ``abacus.slurm``。用脚本参数选择对应集群的环境，申请 4 个 MPI 进程，每个进程使用 1 个线程。
+
+.. code:: bash
+
+   #!/bin/bash
+   #SBATCH -N 1
+   #SBATCH -n 4
+   #SBATCH -c 1
+   #SBATCH --output=%j.out
+   #SBATCH --error=%j.err
+
+   module load miniconda3 || exit 1
+   source activate "${1:?请指定 ABACUS 环境路径}" || exit 1
+   export OMP_NUM_THREADS=1
+   mpirun -n "$SLURM_NTASKS" abacus
+
+在同一目录按所在集群选择一条命令提交。不要在登录节点直接运行模拟。
 
 π超算
 ~~~~~
 
 .. code:: bash
 
-   srun -p cpu -n 4 --pty /bin/bash
+   sbatch -p cpu abacus.slurm /lustre/share/conda_env/abacus_env
 
 思源一号
 ~~~~~~~~
 
 .. code:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
-
-2. 进入计算节点后，加载模块
-
-.. code:: bash
-
-   module load miniconda3
-
-3. 激活环境
-
-.. code:: bash
-
-   conda init
-
-   source ~/.bashrc
-
-   conda activate /lustre/share/conda_env/abacus_env #在π集群上
-   conda activate /dssg/share/conda_env/abacus_env #在思源一号集群上
-
-4. 进入数据目录
-
-.. code:: bash
-
-   cd /path/to/your/data_directory
-
-5. 执行模拟
-
-.. attention::
-
-   严禁在登录节点上直接运行命令。必须通过 Slurm 调度系统将作业提交到计算节点。
-
-.. code:: bash
-
-   OMP_NUM_THREADS=1 mpirun -n 4 abacus
+   sbatch -p 64c512g abacus.slurm /dssg/share/conda_env/abacus_env
 
 参考资料
 --------

@@ -16,7 +16,7 @@ COLMAP是一种通用的运动结构 (SfM) 和多视图立体 (MVS) 管道，具
 
 .. code:: console
     
-    $ srun -p small -n 4 --pty /bin/bash
+    $ srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
     $ module load miniconda3
     $ conda create -n env4colmap
     $ source activate env4colmap

@@ -15,7 +15,7 @@ OVITO 是一款专业实用、功能强大的原子分子可视化及分析软�
 
 .. code:: bash
 
-   srun -n 4 -p cpu --pty /bin/bash #申请计算资源
+   srun -N 1 -n 1 -c 4 -p cpu --pty /bin/bash #申请计算资源
    module load miniconda3
    source activate
    conda create -n ovito python=3.8.18

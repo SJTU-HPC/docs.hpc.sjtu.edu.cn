@@ -69,7 +69,7 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
    export QUDA_RESOURCE_PATH=$PWD
    export GPU_COUNT=2
 
-   singularity run --nv /dssg/share/imgs/chroma/chroma2021.04.sif mpirun --allow-run-as-root -x ${QUDA_RESOURCE_PATH} -n ${GPU_COUNT} chroma -i ./test.ini.xml -geom 1 1 1 ${GPU_COUNT} -ptxdb ./qdpdb -gpudirect
+   singularity run --nv /dssg/share/imgs/chroma/chroma2021.04.sif mpirun --allow-run-as-root -x QUDA_RESOURCE_PATH -n ${GPU_COUNT} chroma -i ./test.ini.xml -geom 1 1 1 ${GPU_COUNT} -ptxdb ./qdpdb -gpudirect
 
 .. _π2.0 Chroma:
 
@@ -94,7 +94,7 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
    export QUDA_RESOURCE_PATH=$PWD
    export GPU_COUNT=2
 
-   singularity run --nv /lustre/share/img/chroma/chroma2021.04.sif mpirun --allow-run-as-root -x ${QUDA_RESOURCE_PATH} -n ${GPU_COUNT} chroma -i ./test.ini.xml -geom 1 1 1 ${GPU_COUNT} -ptxdb ./qdpdb -gpudirect
+   singularity run --nv /lustre/share/img/chroma/chroma2021.04.sif mpirun --allow-run-as-root -x QUDA_RESOURCE_PATH -n ${GPU_COUNT} chroma -i ./test.ini.xml -geom 1 1 1 ${GPU_COUNT} -ptxdb ./qdpdb -gpudirect
 
 
 容器编译Chroma
@@ -104,7 +104,7 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
 
 .. code:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
 
 2.拉取远端镜像
 
@@ -125,7 +125,7 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
 
 .. code:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
 
 2.加载模块。尝试使用mpich进行编译时会报错，建议使用openmpi
 
@@ -139,8 +139,8 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
 
 .. code:: bash
 
-   cd ~/(path_to_your_installation) #自定义安装路径
-   export CMAKE_MAKE_OPTS="-- -j$(nproc)"
+   mkdir -p "$HOME/chroma-build" && cd "$HOME/chroma-build"
+   export CMAKE_MAKE_OPTS="-- -j4"
    export SM=sm_80 # 如果在π2.0平台上编译，注意修改架构号
    export QUDA_NVSHMEM=OFF
    export QDPJIT_HOST_ARCH="X86;NVPTX"
@@ -161,9 +161,12 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
    git clone --depth=1 --branch  llvmorg-14.0.6 https://github.com/llvm/llvm-project.git
    git clone --branch qmp2-5-4 https://github.com/usqcd-software/qmp.git
    git clone --recursive --branch devel https://github.com/JeffersonLab/qdp-jit.git
-   git clone --branch develop https://github.com/lattice/quda.git # c04150e
+   git clone https://github.com/lattice/quda.git && \
+       git -C quda checkout --detach c04150ed8569502fd5d14864712391460f19eb02
    git clone --branch devel --recursive https://github.com/JeffersonLab/chroma.git
    cd ${BASEDIR}
+
+本例使用 CUDA 11.5，须确认 QUDA 已切换到上面指定的提交。新版 QUDA 开发分支要求 C++20，超出了该版 nvcc 支持的标准。QDP-JIT 和 Chroma 的开发分支也会更新，复现时请记录并核对各自的提交版本。
 
 5.编译llvm-project
 
@@ -264,7 +267,7 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
 
 .. code:: bash
 
-   ./(path_to_your_installation)
+   ~/chroma-build
    ├── build      # 存放编译缓存文件
    ├── install    # 存放安装的库文件和可执行文件
    └── src        # 存放git拉取的源文件
@@ -280,7 +283,7 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
    ├── lib
    └── share
 
-11.运行脚本。在脚本中需要设置库文件路径（/(path_to_your_installation)/install/lib）的系统变量，以及chroma可执行文件的路径（/(path_to_your_installation)/install/bin/chroma）
+11.运行脚本。以下示例使用上面的安装目录。``mpirun -x`` 后填写已导出的环境变量名，确保 MPI 进程获取 ``QUDA_RESOURCE_PATH`` 的值。
 
 .. code:: bash
 
@@ -296,11 +299,12 @@ Chroma是一款格点量子色动力学（LQCD）数值模拟软件包，它是�
    #SBATCH --error=%j.err
 
    module load gcc/11.2.0 openmpi/4.1.1-gcc-11.2.0-cuda cuda/11.5.0
-   export LD_LIBRARY_PATH=/(path_to_your_installation)/install/lib:$LD_LIBRARY_PATH
+   export INSTALLDIR="$HOME/chroma-build/install"
+   export LD_LIBRARY_PATH="$INSTALLDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
    export QUDA_RESOURCE_PATH=$PWD
    export GPU_COUNT=2
 
-   mpirun -x ${QUDA_RESOURCE_PATH} -np ${GPU_COUNT} /(path_to_your_installation)/install/bin/chroma -i ../test.ini.xml -geom 1 1 1 ${GPU_COUNT} -ptxdb ./ptxdb
+   mpirun -x QUDA_RESOURCE_PATH -np ${GPU_COUNT} "$INSTALLDIR/bin/chroma" -i ../test.ini.xml -geom 1 1 1 ${GPU_COUNT} -ptxdb ./ptxdb
 
 
 运行结果对比

@@ -92,7 +92,7 @@ Elphbolt的基本使用
    #!/bin/bash
 
    #SBATCH --job-name=elphbolt       
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1           
    #SBATCH --ntasks-per-node=4
    #SBATCH --output=%j.out

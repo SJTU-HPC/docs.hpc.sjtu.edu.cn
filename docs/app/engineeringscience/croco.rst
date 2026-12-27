@@ -10,15 +10,15 @@ CROCO 是一个基于 ROMS_AGRIF 构建的海洋建模系统，由 IRD、INRIA�
 自行安装croco步骤，以在Pi2.0 KOS系统中安装为例
 ------------------------------------------------
 
-下载croco与croco_tools源代码并解压
+以下示例使用 CROCO 和 CROCO_TOOLS v1.3。请在空目录中下载并解压。若历史归档地址有变，请从 `CROCO 官方下载页 <https://www.croco-ocean.org/download-and-documentation/>`__ 查找相应版本。
 
 .. code:: console
     
-    $ wget https://data-croco.ifremer.fr/CODE_ARCHIVE/croco-v1.3.tar.gz
-    $ wget https://data-croco.ifremer.fr/CODE_ARCHIVE/croco_tools-v1.3.tar.gz
+    $ wget https://data-croco.ifremer.fr/ARCHIVES_toberem/croco-v1.3.tar.gz
+    $ wget https://data-croco.ifremer.fr/ARCHIVES_toberem/croco_tools-v1.3.tar.gz
     $ tar zxvf croco-v1.3.tar.gz
     $ mv croco-v1.3 croco
-    $ tar croco_tools-v1.3.tar.gz
+    $ tar zxvf croco_tools-v1.3.tar.gz
     $ mv croco_tools-v1.3 croco_tools
 
 
@@ -29,47 +29,28 @@ CROCO 是一个基于 ROMS_AGRIF 构建的海洋建模系统，由 IRD、INRIA�
     $ cd croco
     $ ./create_config.bash
 
-修改编译文件cppdefs.h，启用并行计算，根据用户需求设置配置类型，例如修改为Basin
+本例运行 Basin 测试。进入默认生成的 ``Run`` 目录，编辑 ``cppdefs.h``。
 
 .. code:: console
 
     $ cd Run
-    $ vim cppdefs.h 
-    $ # /* Parallelization */选项：修改`# undef  MPI` 为 `# define MPI`
-    $ # /* Configuration Name */选项：修改`# define BENGUELA_LR` 为 `# undef BENGUELA_LR # define Basin`
+    $ vim cppdefs.h
 
+- 在文件开头的测试算例列表中，将 ``#undef BASIN`` 改为 ``#define BASIN``，并将 ``#define REGIONAL`` 改为 ``#undef REGIONAL``。宏名区分大小写。
+- 在 ``#elif defined BASIN`` 分支中，将 ``# undef MPI`` 改为 ``# define MPI``。文件中还有其他算例的 MPI 开关，请勿全部替换。
 
-修改编译文件param.h，设置并行计算调用的核数，例如修改为512核。
+Basin 的水平网格为 60 × 50。本例保留 ``param.h`` 中的默认设置 ``NP_XI=1``、``NP_ETA=4``，启动 4 个 MPI 进程。更改分区时需重新编译，并确保每个子域都有足够的网格点，MPI 进程总数等于 ``NNODES = NP_XI × NP_ETA``。
 
-.. code:: console
+编辑 ``jobcomp``，将其中的编译器设置 ``FC=gfortran`` 和 ``MPIF90="mpif90"`` 分别改为 ``FC=ifort`` 和 ``MPIF90=mpiifort``。脚本通过 ``nf-config`` 获取 NetCDF Fortran 编译和链接选项。
 
-    $ vim param.h 
-    $ # 修改 `parameter (NP_XI=1,  NP_ETA=4,  NNODES=NP_XI*NP_ETA)` 为 `parameter (NP_XI=16,  NP_ETA=32,  NNODES=NP_XI*NP_ETA)`
-
-注意：该软件提交计算调用的核数需要与param.h设置的核数一致，核数np=NNODES=NP_XI*NP_ETA
-
-修改编译文件jobcomp
+申请计算节点并加载编译环境，确认可找到编译器和 ``nf-config``。
 
 .. code:: console
 
-    $ vim jobcomp  # 修改如下内容：
-    $ FC=$FC
-    $ MPIF90=$MPIF90
-    $ MPIDIR=$(dirname $(dirname $(which $MPIF90) ))
-    $ MPILIB="-L$MPIDIR/lib -lmpi -limf -lm"
-    $ MPIINC="-I$MPIDIR/include"
-
-申请计算节点，调用编译软件，声明编译器
-
-.. code:: console
-
-    $ srun -p cpu -n 8 --pty /bin/bash
+    $ srun -p cpu -n 1 --pty /bin/bash
     $ module load oneapi/2021.4.0
-    $ export CC=icc
-    $ export FC=ifort
-    $ export F90=ifort
-    $ export F77=ifort
-    $ export MPIF90=mpiifort
+    $ module load netcdf-fortran/4.5.2-intel-2021.4.0
+    $ command -v ifort mpiifort nf-config
 
 开始编译
 
@@ -77,20 +58,21 @@ CROCO 是一个基于 ROMS_AGRIF 构建的海洋建模系统，由 IRD、INRIA�
 
     $ ./jobcomp > jobcomp.log
 
-编译完成后生成可执行文件croco以及包含源文件的文件夹Compile
+编译完成后，检查 ``Run`` 目录下是否生成了可执行文件 ``croco``。用 ``exit`` 退出交互式计算节点。
 
 提交任务脚本，以Pi2.0集群为例
 --------------------------------
 
-.. code:: console
+在 ``Run`` 目录下保存以下脚本为 ``croco.slurm``。使用 Basin 对应的输入文件；目录中默认的 ``croco.in`` 用于 Benguela 算例。
+
+.. code:: bash
 
     #!/bin/bash
 
     #SBATCH --job-name=test       
     #SBATCH --partition=cpu       
-    #SBATCH -N 13                
-    #SBATCH --ntasks-per-node=40 
-    #SABTCH --exclusive
+    #SBATCH -N 1
+    #SBATCH -n 4
     #SBATCH --output=%j.out
     #SBATCH --error=%j.err
 
@@ -101,7 +83,13 @@ CROCO 是一个基于 ROMS_AGRIF 构建的海洋建模系统，由 IRD、INRIA�
     module load oneapi/2021.4.0
     module load netcdf-fortran/4.5.2-intel-2021.4.0
 
-    mpirun -np 512 ./croco croco.in #提交计算的核数需要与param.h编译文件设置的核数一致！
+    mpirun -np "$SLURM_NTASKS" ./croco TEST_CASES/croco.in.Basin
+
+在同一目录下提交作业。
+
+.. code:: console
+
+    $ sbatch croco.slurm
 
 参考资料
 -----------

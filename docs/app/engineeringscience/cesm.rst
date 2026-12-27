@@ -107,6 +107,6 @@ CESM源码包的位置
 参考资料
 --------
 
--  `CESM官方网站 <https://http://www.cesm.ucar.edu/>`__
+-  `CESM官方网站 <https://www.cesm.ucar.edu/>`__
 -  `CESM User
    Guide <http://www.cesm.ucar.edu/models/cesm1.2/cesm/doc/usersguide/book1.html>`__

@@ -29,7 +29,7 @@ WhiskyTHC安装说明
 
 .. code::
 
-    srun -p 64c512g -n 40 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 40 --pty /bin/bash
     module purge
     module load gcc/9.3.0
     module load hwloc/2.6.0-gcc-9.3.0

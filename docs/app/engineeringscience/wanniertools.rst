@@ -14,19 +14,19 @@ WannierTools, a software for investigation of novel topological materials. This 
 
 .. code:: console
     
-    $ git clone https://github.com/quanshengwu/wannier_tools.git
-    $ cd wannier_tools/src
+    $ git clone https://github.com/quanshengwu/wannier_tools.git "$HOME/wannier_tools"
+    $ cd "$HOME/wannier_tools/src"
     $ cp Makefile.intel-mpi Makefile
-    $ srun -p cpu -n 8 --pty /bin/bash
+    $ srun -p cpu -N 1 -n 1 -c 8 --pty /bin/bash
     $ module load oneapi/2021.4.0
     $ module load arpack-ng/3.9.0-gcc-8.5.0-openblas
 
 
-修改编译文件Makefile
+将 ``Makefile`` 中的 ``ARPACK`` 变量改为以下内容。
 
-.. code:: console
+.. code:: makefile
     
-    $ ARPACK=-L/lustre/opt/cascadelake/linux-rhel8-skylake_avx512/gcc-8.5.0/arpack-ng-3.9.0-45jijdktw4kpjdk54loswx5tcjs5udez/lib64 -larpack
+    ARPACK=-L/lustre/opt/cascadelake/linux-rhel8-skylake_avx512/gcc-8.5.0/arpack-ng-3.9.0-45jijdktw4kpjdk54loswx5tcjs5udez/lib64 -larpack
 
 开始编译，完成后在wannier_tools/bin文件夹中生成可执行文件wt.x
 
@@ -38,7 +38,9 @@ WannierTools, a software for investigation of novel topological materials. This 
 提交WannierTools多核并行计算的脚本：
 ------------------------------------
 
-.. code:: console
+编译完成后，退出交互式计算节点，在含 ``wt.in`` 和相关输入文件的目录提交作业。让 ``mpirun`` 在前台运行，以便脚本等待计算结束并返回其退出状态。
+
+.. code:: bash
 
     #!/bin/bash
     #SBATCH -J hello-python
@@ -51,7 +53,7 @@ WannierTools, a software for investigation of novel topological materials. This 
     module load oneapi/2021.4.0
     module load arpack-ng/3.9.0-gcc-8.5.0-openblas
 
-    mpirun -np 40 wt.x &
+    mpirun -np 40 "$HOME/wannier_tools/bin/wt.x"
 
 参考资料
 --------

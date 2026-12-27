@@ -62,7 +62,7 @@ BoltzTraP（Boltzmann Transport Properties）是一个计算半经典输运系�
 
    #!/bin/bash
    #SBATCH --job-name=BoltzTraP
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out
