@@ -93,24 +93,28 @@ R    3.6.1
 在 Jupyter 中使用自定义 R 环境
 ------------------------------
 
-新建环境（或使用已有环境）:
+请选用尚未使用的环境名和内核名。以下示例在同一个 Conda 环境中安装 R、IRkernel 和提供 ``jupyter kernelspec`` 命令的 ``jupyter_client`` 。
 
 .. code:: shell
 
-   $ module load miniconda3
-   $ conda create -n r-test-env
-   $ source activate r-test-env
-   $ (r-test-env) $ conda install -c r r-essentials
+   module load miniconda3
+   conda create -n r-test-env -c conda-forge r-base r-irkernel jupyter_client
+   source activate r-test-env
+   jupyter kernelspec list
 
-安装并注册为\ ``jupter kernel``\ ：
+确认没有需要保留的同名内核后，在刚才的 ``r-test-env`` 环境中启动 R。
 
 .. code:: shell
 
-   (test-env) $ R
-   > install.packages('IRkernel')
-   > IRkernel::installspec(name = 'r-test-env', displayname = 'R 3.6.1')
+   R
 
-然后可以在\ ``Jupyter``\ 中选择名为\ ``R 3.6.1``\ 的Kernel进行计算。
+在 R 控制台中将该环境注册为当前用户的 Jupyter 内核。
+
+.. code:: r
+
+   IRkernel::installspec(user = TRUE, name = 'r-test-env', displayname = 'R (r-test-env)')
+
+然后在 Jupyter 中选择 ``R (r-test-env)`` ，运行 ``R.version.string`` 查看实际使用的 R 版本。
 
 参考资料
 --------
