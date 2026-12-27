@@ -60,7 +60,7 @@ The platform has two file systems: ``lustre`` and ``dssg``. Both ``lustre`` and 
 
 Different partitions use different file systems：
 
-* ``lustre``: small, cpu, huge, 192c6t, dgx2, arm128c256g
+* ``lustre``: cpu, huge, 192c6t, dgx2, arm128c256g
 
 * ``dssg``: 64c512g, a100
 

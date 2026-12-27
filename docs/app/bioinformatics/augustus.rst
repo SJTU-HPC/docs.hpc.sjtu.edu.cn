@@ -17,7 +17,7 @@ AUGUSTUS may also incorporate hints on the gene structure coming from extrinsic 
 
 .. code:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    module load miniconda3
    conda create -n mypy #创建自己的环境
    source activate mypy #进入自己的环境

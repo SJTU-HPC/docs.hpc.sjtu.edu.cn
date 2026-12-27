@@ -13,7 +13,7 @@ A software for RNA-seq investigation using k-mer decomposition
 
 .. code:: bash
 
-   srun -p small -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    git clone https://github.com/iric-soft/km.git
    module load miniconda3
    conda create -n mypy

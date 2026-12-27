@@ -17,7 +17,7 @@ long read sequencing data.
 
 .. code:: bash
 
-   $ srun -p small -n 4 --pty /bin/bash
+   $ srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    $ module load miniconda3/4.7.12.1-gcc-4.8.5
    $ conda create -n teststr python=3.6
    $ source activate teststr
@@ -34,7 +34,7 @@ long read sequencing data.
    #!/bin/bash
 
    #SBATCH -J test
-   #SBATCH -p small
+   #SBATCH -p cpu
    #SBATCH -n 4
    #SBATCH --ntasks-per-node=4
    #SBATCH -o %j.out

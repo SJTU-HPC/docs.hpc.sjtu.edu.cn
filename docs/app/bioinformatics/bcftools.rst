@@ -13,7 +13,7 @@ CPU 版本 BCFtools 源码安装方法
 --------------------------------------------------
 .. code:: bash
 
-    srun -p 64c512g -n 4 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
     mkdir ${HOME}/01.application/09.bcftools && cd ${HOME}/01.application/09.bcftools
     wget https://github.com/samtools/bcftools/releases/download/1.15.1/bcftools-1.15.1.tar.bz2
     tar -jxvf  bcftools-1.15.1.tar.bz2

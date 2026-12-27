@@ -50,7 +50,7 @@
 
    ssh cas478
 
-可根据用户名查看作业占用的存储空间
+可根据用户名查看该节点上本人的进程和内存占用。若同一节点上还有其他作业，请注意区分。
 
 .. code:: bash
 
@@ -66,7 +66,7 @@
    98.6 654312 pw.x -i ausurf.in
    98.6 652196 pw.x -i ausurf.in
 
-``RSS`` 表示单核所占用的存储空间，单位为KB，上述分析可得单核上运行作业占用的存储空间大约为650MB,40核的内存利用率大约为： ``(0.65G*40)/160G: 16%``。
+``RSS`` 表示每个进程的常驻内存，单位为 KiB。示例中的进程各占约 650000 KiB。多线程进程可以使用多个 CPU，不应直接将单个进程的 RSS 乘以核数。不同进程还可能共享内存，直接相加也可能重复计数。
 
 如果需要动态监测存储资源的使用，可进入计算节点后，输入top命令
 
@@ -79,7 +79,7 @@
    428433 hpc       20   0 6002.8m 661.7m 165.3m R 100.0  0.3   0:22.68 pw.x
    428436 hpc       20   0 5986.0m 659.0m 165.4m R 100.0  0.3   0:22.66 pw.x
 
-上述数据中的RES列数据表示运行作业所占用的存储资源，单核大约占用650m。
+上述 ``RES`` 列显示各进程的常驻内存。
 
 作业运行结束后内存利用分析情况
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -115,7 +115,7 @@ BUS ID（总线标识符）：BUS ID是用于标识系统中不同物理或逻�
 
 通过JOB ID获取GPU信息 
 ------------------------
-下面介绍如何通过jobid查询UUID及BUSID信息：
+下面以本人正在运行的单节点 GPU 作业为例，通过作业号查找节点，再查询该节点的 GPU UUID 和 PCI 总线 ID。SSH 会话中 ``nvidia-smi`` 列出的设备可能包括分配给其他作业的 GPU，不能据此判断本作业可用的 GPU。
 
 脚本文件
 ~~~~~~~~
@@ -126,19 +126,23 @@ BUS ID（总线标识符）：BUS ID是用于标识系统中不同物理或逻�
 
    #!/bin/bash
    JOBID=$1
-   GPUNUMS=`scontrol show jobs ${JOBID}|grep "gres:gpu" |awk -F ':' '{print $3}'`
-   GPUHOST=`scontrol show jobs ${JOBID}|grep "NodeList="|sed -n '2p'|awk -F '=' '{print $2}'`
-   echo JobID: ${JOBID}
-   echo NodeHost: ${GPUHOST}
-   echo GPUNums: ${GPUNUMS}
-   echo Information of allocate GPUs:
-   ssh ${GPUHOST} "echo UUID: && nvidia-smi -L"
-   ssh ${GPUHOST} "echo BUS_ID: && nvidia-smi -q|grep 'Bus Id'|sed -e 's/^.*: //' -e 's/ $//'"
+   if [[ ! $JOBID =~ ^[0-9]+(_[0-9]+)?$ ]]; then
+       echo "Usage: $0 JOBID" >&2
+       exit 1
+   fi
+   GPUHOST=$(squeue -h -u "$USER" -j "$JOBID" -t RUNNING -o "%N") || exit 1
+   if [[ ! $GPUHOST =~ ^[[:alnum:]][[:alnum:]._-]*$ ]]; then
+       echo "Expected one running job on a single node" >&2
+       exit 1
+   fi
+   echo "JobID: $JOBID"
+   echo "NodeHost: $GPUHOST"
+   ssh "$GPUHOST" 'nvidia-smi --query-gpu=uuid,pci.bus_id --format=csv,noheader'
    
 执行脚本加JOB ID
 ~~~~~~~~~~~~~~~~
 
-针对正在运行的作业，执行脚本加作业ID可获取正在运行作业的节点中的GPU信息
+将示例中的作业号替换为自己的作业号。每行依次为一张卡的 UUID 和 PCI 总线 ID。
 
 .. code:: bash
 
@@ -146,25 +150,17 @@ BUS ID（总线标识符）：BUS ID是用于标识系统中不同物理或逻�
    $ ./getGPUInfo 27180318
    JobID: 27180318
    NodeHost: gpu09
-   GPUNums: 4
-   Information of allocate GPUs:
-   UUID:
-   GPU 0: NVIDIA A100-SXM4-40GB (UUID: GPU-5cd88acf-5391-8562-cd34-b543319224b4)
-   GPU 1: NVIDIA A100-SXM4-40GB (UUID: GPU-7bc1435d-37b5-d4b8-6ac1-df72927a54e0)
-   GPU 2: NVIDIA A100-SXM4-40GB (UUID: GPU-4dedf87e-d147-83cc-c5bd-ec16324afa15)
-   GPU 3: NVIDIA A100-SXM4-40GB (UUID: GPU-2bf8c199-1e4a-31cd-470b-4ba6329d9a60)
-   BUS_ID:
-   00000000:31:00.0
-   00000000:4B:00.0
-   00000000:CA:00.0
-   00000000:E3:00.0
+   GPU-5cd88acf-5391-8562-cd34-b543319224b4, 00000000:31:00.0
+   GPU-7bc1435d-37b5-d4b8-6ac1-df72927a54e0, 00000000:4B:00.0
+   GPU-4dedf87e-d147-83cc-c5bd-ec16324afa15, 00000000:CA:00.0
+   GPU-2bf8c199-1e4a-31cd-470b-4ba6329d9a60, 00000000:E3:00.0
 
 获取CUDA_VISIBLE_DEVICES
 ------------------------
 
 CUDA_VISIBLE_DEVICES是一个环境变量，用于在使用CUDA编程时指定可见的GPU设备。它可以用来控制程序所使用的GPU设备的数量和顺序。
 
-当用户申请有GPU卡的任务时，slurm系统会根据用户申请的GPU数量来设置CUDA_VISIBLE_DEVICES环境变量，只有相应编号的GPU设备会对程序可见，其他GPU设备则不可使用。
+Slurm 会为作业步骤设置 ``CUDA_VISIBLE_DEVICES`` 。CUDA 会按可见顺序从 0 开始编号。例如，变量值为 ``2,3`` 时，程序中对应的设备是 ``cuda:0`` 和 ``cuda:1`` 。变量值也可以包含 GPU UUID，不能把它直接拆成整数用作程序内的设备编号。
 
 srun交互式作业
 ~~~~~~~~~~~~~~
@@ -173,7 +169,7 @@ srun交互式作业
 
 .. code:: bash
 
-   $  srun -n 8 -p dgx2 --gres=gpu:2 --pty /bin/bash
+   $ srun -N 1 -n 1 -c 8 -p dgx2 --gres=gpu:2 --pty /bin/bash
    srun: job 27182411 queued and waiting for resources
    srun: job 27182411 has been allocated resources
    $ echo $CUDA_VISIBLE_DEVICES
@@ -188,17 +184,19 @@ srun交互式作业
 
    #!/bin/bash
    #SBATCH -J test
-   #SBATCH -n 8
+   #SBATCH -N 1
+   #SBATCH --ntasks=1
+   #SBATCH --cpus-per-task=8
    #SBATCH --gres=gpu:2
    #SBATCH -p dgx2
 
    echo $CUDA_VISIBLE_DEVICES
-   ···
+   # 在此运行程序
 
 案例测试
 ~~~~~~~~
 
-以下是一个简单的torch程序，展示了根据\ ``$CUDA_VISIBLE_DEVICES``\ 变量，设置程序使用的GPU
+以下 PyTorch 示例使用 ``DataParallel`` 的默认设备列表，它会使用当前进程可见的 GPU。模型的参数先放到首个可见设备 ``cuda:0`` 上。
 
 .. code:: bash
 
@@ -216,13 +214,9 @@ srun交互式作业
                    outp = self.fc(inp)
                    print(inp.shape, outp.device)
                    return outp
-   model = DEMO_model(10, 5).to('cuda')
-
-   os.system("echo CUDA_VISIBLE_DEVICES: $CUDA_VISIBLE_DEVICES")
-   device_ids = os.environ.get('CUDA_VISIBLE_DEVICES')
-   device_ids = device_ids.split(',')
-   device_ids = [int(number) for number in device_ids]
-   model = DataParallel(model, device_ids=device_ids) 
+   print("CUDA_VISIBLE_DEVICES:", os.environ.get("CUDA_VISIBLE_DEVICES"))
+   model = DEMO_model(10, 5).to("cuda:0")
+   model = DataParallel(model)
    adam = Adam(model.parameters())
    # 进行训练
    for i in range(1):
@@ -236,7 +230,7 @@ srun交互式作业
 
 .. code:: bash
 
-   $ srun -n 8 -p dgx2 --gres=gpu:2 -w vol08 --pty /bin/bash
+   $ srun -N 1 -n 1 -c 8 -p dgx2 --gres=gpu:2 --pty /bin/bash
    $ module load miniconda3
    $ source activate
    (base) $ conda activate pytorch-env

@@ -206,7 +206,7 @@ Rosetta假设蛋白骨架为柔性的进行对接。Rosetta假设蛋白-蛋白�
 
    #!/bin/bash
    #SBATCH --job-name=rosetta
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1 
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out
@@ -235,7 +235,7 @@ Rosetta假设蛋白骨架为柔性的进行对接。Rosetta假设蛋白-蛋白�
    
    #!/bin/bash
    #SBATCH --job-name=rosetta
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1 
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out
@@ -271,7 +271,7 @@ Rosetta假设蛋白骨架为柔性的进行对接。Rosetta假设蛋白-蛋白�
 
    #!/bin/bash
    #SBATCH --job-name=rosetta
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1 
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out
@@ -289,7 +289,7 @@ Rosetta假设蛋白骨架为柔性的进行对接。Rosetta假设蛋白-蛋白�
 
    #!/bin/bash
    #SBATCH --job-name=rosetta
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1 
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out
@@ -317,7 +317,7 @@ Rosetta假设蛋白骨架为柔性的进行对接。Rosetta假设蛋白-蛋白�
 
    #!/bin/bash
    #SBATCH --job-name=rosetta
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1 
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out
@@ -335,7 +335,7 @@ Rosetta假设蛋白骨架为柔性的进行对接。Rosetta假设蛋白-蛋白�
 
    #!/bin/bash
    #SBATCH --job-name=rosetta
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1 
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out

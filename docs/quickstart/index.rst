@@ -32,7 +32,7 @@ ARM 平台基于 ARM 处理器构建，是国内首台基于 ARM 处理器的校
 
 若是大规模的 CPU 作业，可选择 CPU 队列或思源一号64c512g队列，支持万核规模的并行；
 
-若是小规模测试，可选 small 队列或思源一号64c512g队列；
+小规模 CPU 作业可选 π 2.0 的 ``cpu`` 队列或思源一号的 ``64c512g`` 队列，具体资源和调试时限见 :doc:`/job/partition` 。
 
 GPU 作业请至 dgx2 队列或思源一号a100队列；
 
@@ -104,7 +104,7 @@ d) `HPC Studio可视化平台 <https://www.bilibili.com/video/BV1GA2jBEEoi/>`_
 提交 Hello world 单节点作业
 ===================================
 
-以单节点的 OpenMP Hello world 为例，演示作业提交过程。
+以单节点的 OpenMP Hello world 为例，演示作业提交过程。请先 :doc:`登录 π 2.0 集群 </login/sshlogin>` ，再进行以下操作。
 
 1. 撰写名为 hello_world.c 代码如下
 
@@ -145,31 +145,31 @@ d) `HPC Studio可视化平台 <https://www.bilibili.com/video/BV1GA2jBEEoi/>`_
    $ module load gcc
    $ gcc -fopenmp hello_world.c -o hello_world
 
-3. 在本地测试运行 4 线程应用程序
+3. 在计算节点上测试 4 线程应用程序
 
 .. code:: bash
 
-   $ export OMP_NUM_THREADS=4 && ./hello_world
+   $ OMP_NUM_THREADS=4 srun -p cpu -N 1 -n 1 -c 4 ./hello_world
 
-4. 编写一个名为 hello_world.slurm 的作业脚本
+4. 编写名为 hello_world.slurm 的脚本。程序只启动一个进程，使用 8 个 OpenMP 线程，因此申请 1 个任务并为它分配 8 个 CPU。
 
 .. code:: bash
 
    #!/bin/bash
 
    #SBATCH --job-name=hello_world
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
-   #SBATCH -n 8
-   #SBATCH --ntasks-per-node=8
+   #SBATCH --ntasks=1
+   #SBATCH --cpus-per-task=8
 
    ulimit -l unlimited
    ulimit -s unlimited
 
    module load gcc
 
-   export OMP_NUM_THREADS=8
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
    ./hello_world
 
 5. 提交到 SLURM
@@ -178,7 +178,7 @@ d) `HPC Studio可视化平台 <https://www.bilibili.com/video/BV1GA2jBEEoi/>`_
 
    $ sbatch hello_world.slurm
 
-.. tip:: 编译和作业提交都需要登录到 HPC+AI平台集群，参考本节 `使用交我算HPC+AI平台需要什么？ <https://docs.hpc.sjtu.edu.cn/quickstart/index.html#id5>`_。
+.. tip:: 作业结束后，在提交目录中查看 ``作业号.out`` ，应能看到 ``Number of threads = 8`` 。
 
 登录可视化计算平台
 ========================

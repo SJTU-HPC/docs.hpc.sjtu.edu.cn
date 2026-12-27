@@ -30,7 +30,7 @@ FastQC是一个二代测序数据质量控制软件。
 
 .. code-block:: bash
 
-   srun -p 64c512g -n 4 --pty /bin/bash
+   srun -p 64c512g -N 1 -n 1 -c 4 --pty /bin/bash
    module purge
    module load miniconda3/4.10.3
    conda create -n biotools                 # 创建新的环境
@@ -95,7 +95,7 @@ FastQC是一个二代测序数据质量控制软件。
 
    #!/bin/bash
    #SBATCH --job-name=QC
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    #SBATCH -N 1

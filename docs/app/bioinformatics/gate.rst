@@ -109,7 +109,7 @@ GATE
 
    #!/bin/bash
    #SBATCH --job-name=gate_test
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1
    #SBATCH --ntasks-per-node=2
    #SBATCH --output=%j.out

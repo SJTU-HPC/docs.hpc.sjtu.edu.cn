@@ -89,7 +89,7 @@ PanGenie是一种输入数据为短读型的基因分型器，通过考虑已知
 
    #!/bin/bash
    #SBATCH --job-name=pangenie_x86
-   #SBATCH --partition=small
+   #SBATCH --partition=cpu
    #SBATCH -N 1
    #SBATCH --ntasks-per-node=1
    #SBATCH --output=%j.out

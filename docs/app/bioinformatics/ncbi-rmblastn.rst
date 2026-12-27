@@ -24,7 +24,7 @@ BLAST是“局部相似性基本查询工具”（Basic Local Alignment Search T
 
    tar zxvf rmblast-1.0-ncbi-blast-2.2.28+.tar.gz
    cd rmblast-1.0-ncbi-blast-2.2.28+-src/c++/
-   srun -n 4 -p cpu --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
    ./configure --with-mt --prefix=path/to/rmblastn --without-debug
    make
    make install

@@ -28,7 +28,7 @@
 
 ::
 
-     sacct        # 查看过去 24 小时内已完成的作业
+     sacct -S now-24hours   # 查看最近 24 小时的作业记录
 
 集群资源实时状态查询
 
@@ -39,6 +39,10 @@
 
 各队列作业示例
 --------------
+
+.. note::
+
+   下面仅含 ``#SBATCH`` 指令的代码块用于说明资源申请方式。提交前请在所有指令之后补上环境加载和程序启动命令。只申请资源不会自动启动计算。需要完整示例时，可参考 :doc:`快速入门 </quickstart/index>` 。
 
 cpu
 ~~~~~~~~
@@ -56,7 +60,7 @@ cpu 队列 slurm 脚本示例：单节点不满核（例如20核），共享使�
    #SBATCH --output=%j.out 
    #SBATCH --error=%j.err 
 
-cpu 队列 slurm 脚本示例：独占单节点不满核（20核），比如为了独占整个节点的大内存
+cpu 队列 slurm 脚本示例：独占单节点，申请 20 个任务。``--exclusive`` 并不保证分配节点的全部内存，请按平台规则核对作业可用内存。
 
 .. code:: bash
 
@@ -68,7 +72,7 @@ cpu 队列 slurm 脚本示例：独占单节点不满核（20核），比如为�
    #SBATCH --ntasks-per-node=20   # 每节点核数
    #SBATCH --output=%j.out 
    #SBATCH --error=%j.err 
-   #SBATCH --exclusive            # 独占节点（独占整个节点的大内存，按照满核计费）
+   #SBATCH --exclusive            # 独占节点，按照满核计费
 
 cpu 队列 slurm 脚本示例：单节点满核（40 核）
 
@@ -123,7 +127,7 @@ huge 队列 slurm 脚本示例：单节点（20 核，最高可用 80 核）
    #!/bin/bash
 
    #SBATCH --job-name=test        # 作业名 
-   #SBATCH --partition=192c6      # 192c6t 队列
+   #SBATCH --partition=192c6t     # 192c6t 队列
    #SBATCH -n 96                 # 总核数 96 
    #SBATCH --ntasks-per-node=96   # 每节点核数
    #SBATCH --output=%j.out 
@@ -211,7 +215,7 @@ cpu 队列 slurm 脚本示例 GROMACS
 
    module load gromacs/2020-cpu
 
-   srun --mpi=pmi2 gmx_mpi mdrun -deffnm -s test.tpr -ntomp 1
+   srun --mpi=pmi2 gmx_mpi mdrun -deffnm test -s test.tpr -ntomp 1
 
 Quantum ESPRESSO
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -258,7 +262,7 @@ cpu 队列 slurm 脚本示例 OpenFoam
 TensorFlow
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-gpu 队列 slurm 脚本示例 TensorFlow
+dgx2 队列 slurm 脚本示例，使用 TensorFlow 2.2 及以上版本查看可见的 GPU。
 
 .. code:: bash
 
@@ -274,11 +278,9 @@ gpu 队列 slurm 脚本示例 TensorFlow
    #SBATCH --gres=gpu:2
 
    module load miniconda3 
-   source activate tf-env
+   source activate tf-env || exit 1
 
-   python -c ’import tensorflow as tf; \
-          print(tf.__version__); \
-          print(tf.test.is_gpu_available());’ 
+   python -c 'import tensorflow as tf; print(tf.__version__, tf.config.list_physical_devices("GPU"))'
 
 
 其它示例
@@ -313,7 +315,7 @@ cpu 队列 slurm 脚本示例 array
 
 --mail-type= 指定状态发生时，发送邮件通知: ALL, BEGIN, END, FAIL
 
-cpu 队列 slurm 脚本示例：邮件提醒
+cpu 队列 slurm 脚本示例：邮件提醒。请将 ``XX@sjtu.edu.cn`` 替换为自己的邮箱。
 
 .. code:: bash
 
@@ -328,3 +330,4 @@ cpu 队列 slurm 脚本示例：邮件提醒
    #SBATCH --mail-type=end           # 作业结束时，邮件提醒
    #SBATCH --mail-user=XX@sjtu.edu.cn
 
+   srun /bin/hostname

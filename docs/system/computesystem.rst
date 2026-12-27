@@ -27,7 +27,7 @@ a100           x86     CPU: 2 x Intel Xeon ICX Platinum 8358 (2.6GHz, 32 cores) 
 ================  ======   =================================================================    ========
 队列               架构     参数                                                                 节点数量
 ================  ======   =================================================================    ========
-debug/small/cpu    x86     CPU: 2 x Intel Xeon Scalable Cascade Lake 6248(2.5GHz, 20 cores)     656
+debug/cpu          x86     CPU: 2 x Intel Xeon Scalable Cascade Lake 6248(2.5GHz, 20 cores)     656
                            
                            Mem:12 x Samsung 16GB DDR4 ECC REG 2666
          
