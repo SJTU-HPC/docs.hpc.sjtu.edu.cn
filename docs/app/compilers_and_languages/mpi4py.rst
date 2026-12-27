@@ -29,11 +29,13 @@ Mpi4py安装以及使用说明
 
 .. code::
 
-    srun -p 64c512g -n 10 --pty /bin/bash
+    srun -p 64c512g -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n mpi4py425
     source activate mpi4py425
-    conda install -c conda-forge mpi4py
+    conda install -c conda-forge mpi4py numpy
+
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
 
 3. 在该目录下创建如下测试文件test.py：
 
@@ -67,7 +69,7 @@ Mpi4py安装以及使用说明
 
     #!/bin/bash
 
-    #BATCH --job-name=mpi4pytest      # 作业名
+    #SBATCH --job-name=mpi4pytest      # 作业名
     #SBATCH --partition=64c512g      # 64c512g队列
     #SBATCH --ntasks-per-node=10     # 每节点核数
     #SBATCH -n 10                     # 作业核心数
@@ -78,7 +80,7 @@ Mpi4py安装以及使用说明
     ulimit -l unlimited
 
     module load miniconda3
-    source activate mpi4py425
+    source activate mpi4py425 || exit 1
 
     mpirun -np 10  python3 test.py
 
@@ -117,13 +119,13 @@ pi2.0上的Mpi4py
 
 .. code::
 
-    srun -p cpu -N 1 --ntasks-per-node 40    --pty /bin/bash
+    srun -p cpu -N 1 -n 1 -c 2 --pty /bin/bash
     module load miniconda3
     conda create -n mpi4py425
     source activate mpi4py425
-    conda install -c conda-forge mpi4py
+    conda install -c conda-forge mpi4py numpy
 
-
+确认安装成功后，执行 ``exit`` 退出交互式作业。返回登录节点后，在第 1 步创建的目录中继续。
 
 3. 此步骤和上文完全相同；
 4. 在该目录下创建如下作业提交脚本mpi4pytest.slurm:
@@ -132,8 +134,8 @@ pi2.0上的Mpi4py
 
     #!/bin/bash
 
-    #BATCH --job-name=mpi4pytest      # 作业名
-    #SBATCH --partition=small        # small队列
+    #SBATCH --job-name=mpi4pytest      # 作业名
+    #SBATCH --partition=cpu        # cpu队列
     #SBATCH --ntasks-per-node=10     # 每节点核数
     #SBATCH -n 10                     # 作业核心数
     #SBATCH --output=%j.out
@@ -143,7 +145,7 @@ pi2.0上的Mpi4py
     ulimit -l unlimited
 
     module load miniconda3
-    source activate mpi4py425
+    source activate mpi4py425 || exit 1
 
     mpirun -np 10  python3 test.py
 

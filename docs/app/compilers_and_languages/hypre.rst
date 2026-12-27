@@ -93,7 +93,7 @@ Hypre使用说明
   module load openmpi/4.1.1-gcc-11.2.0
   module load hypre/2.23.0-gcc-11.2.0-openblas-openmpi
 
-  mpicc ex1.c -lHYPRE -lm -o ex1
+  mpicc ex1.c -lHYPRE -lm -o ex1 || exit 1
 
   mpirun -np 2 ./ex1
 
@@ -143,7 +143,7 @@ pi2.0上的Hypre
   #!/bin/bash
 
   #SBATCH --job-name=hypretest
-  #SBATCH --partition=small
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=2
   #SBATCH -n 2
   #SBATCH --output=%j.out
@@ -155,7 +155,7 @@ pi2.0上的Hypre
   module load openmpi/4.0.5-gcc-9.2.0
   module load hypre/2.20.0-gcc-9.2.0-openblas-openmpi
 
-  mpicc ex1.c -lHYPRE -lm -o ex1
+  mpicc ex1.c -lHYPRE -lm -o ex1 || exit 1
 
   mpirun -np 2 ./ex1
 
@@ -198,7 +198,7 @@ pi2.0上的Hypre
 
 .. code:: bash
 
-   $ srun -p small -n 4 --pty /bin/bash
+   $ srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
 
 Hypre库的编译需要OpenMPI。请根据自己的需要选择合适的OpenMPI及GCC版本。这里我们选择加载CPU及GPU平台上全局部署的 ``openmpi/3.1.5-gcc-8.3.0``：
 
@@ -217,14 +217,14 @@ Hypre库的编译需要OpenMPI。请根据自己的需要选择合适的OpenMPI�
 .. code:: bash
 
    $ cd hypre/src
-   $ ./configure -prefix=/lustre/home/$YOUR_ACCOUNT/$YOUR_USERNAME/mylibs/hypre
+   $ ./configure --prefix="$HOME/mylibs/hypre"
    $ make install -j 4
 
 编译完成之后，在家目录下会出现一个 ``mylibs`` 文件夹，Hypre库的头文件以及库文件分别在这 ``mylibs/hypre/include`` 以及 ``mylibs/hypre/lib`` 中。
 
 .. code:: bash
 
-   $ ls mylibs/hypre
+   $ ls "$HOME/mylibs/hypre"
    include  lib
 
 

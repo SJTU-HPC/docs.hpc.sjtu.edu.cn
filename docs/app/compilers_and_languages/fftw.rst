@@ -87,7 +87,7 @@ FFTW使用说明
   module load fftw/3.3.10-gcc-8.3.1-openmpi
 
 
-  gcc myfftw.c -o myfftw -lfftw3 -lm
+  gcc myfftw.c -o myfftw -lfftw3 -lm || exit 1
 
   ./myfftw
 
@@ -120,7 +120,7 @@ pi2.0上的FFTW
   #!/bin/bash
 
   #SBATCH --job-name=fftwtest    
-  #SBATCH --partition=small     
+  #SBATCH --partition=cpu
   #SBATCH --ntasks-per-node=1     
   #SBATCH -n 1                     
   #SBATCH --output=%j.out
@@ -132,7 +132,7 @@ pi2.0上的FFTW
   module load gcc
   module load fftw/3.3.8-gcc-4.8.5
 
-  gcc myfftw.c -o myfftw -lfftw3 -lm
+  gcc myfftw.c -o myfftw -lfftw3 -lm || exit 1
 
   ./myfftw
 
