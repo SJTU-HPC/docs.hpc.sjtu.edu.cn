@@ -60,8 +60,8 @@ Slurm                         功能
 ============================= ==========================
 ``squeue -j jobid``           查看作业信息
 ``squeue -l``                 查看细节信息
-``squeue -n HOST``            查看特定节点作业信息
-``squeue``                    查看USER_LIST的作业
+``squeue -w HOST``            查看特定节点作业信息
+``squeue -u USER_LIST``       查看指定用户的作业
 ``squeue --state=R``          查看特定状态的作业
 ``squeue --help``             查看所有的选项
 ============================= ==========================
@@ -81,7 +81,7 @@ Slurm                         功能
 
 .. code:: bash
 
-   squeue
+   $ squeue -u "$USER"
    JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
    17923      dgx2     bash    hpcwj  R 1-12:59:05      1 vol05
 
@@ -89,7 +89,7 @@ Slurm                         功能
 
 .. code:: bash
 
-   squeue
+   $ squeue -l -u "$USER"
    JOBID PARTITION     NAME     USER    STATE       TIME TIME_LIMI  NODES NODELIST(REASON)
    17923      dgx2     bash    hpcwj  RUNNING 1-13:00:53 30-00:00:00    1 vol05
 
@@ -108,9 +108,11 @@ Slurm 具有丰富的参数集。 以下最常用的。
 +------------------------------------------+-----------------------------------------+
 | Slurm                                    | 含义                                    |
 +==========================================+=========================================+
-| ``-n [count]``                           | 总进程数                                |
+| ``-n [count]``                           | 任务总数                                |
 +------------------------------------------+-----------------------------------------+
-| ``--ntasks-per-node=[count]``            | 每台节点上的进程数                      |
+| ``-c [count]``                           | 每个任务需要的 CPU 数                   |
++------------------------------------------+-----------------------------------------+
+| ``--ntasks-per-node=[count]``            | 每节点任务数，与 -n 同用时为上限        |
 +------------------------------------------+-----------------------------------------+
 | ``-p [partition]``                       | 作业队列                                |
 +------------------------------------------+-----------------------------------------+
@@ -129,16 +131,16 @@ Slurm 具有丰富的参数集。 以下最常用的。
 +------------------------------------------+-----------------------------------------+
 | ``--mail-user=[mail_address]``           | 通知邮箱                                |
 +------------------------------------------+-----------------------------------------+
-| ``--nodelist=[nodes]``                   | 偏好的作业节点                          |
+| ``--nodelist=[nodes]``                   | 指定作业节点                            |
 +------------------------------------------+-----------------------------------------+
 | ``--exclude=[nodes]``                    | 避免的作业节点                          |
 +------------------------------------------+-----------------------------------------+
-| ``--depend=[state:job_id]``              | 作业依赖                                |
+| ``--dependency=[type:job_id]``           | 作业依赖                                |
 +------------------------------------------+-----------------------------------------+
 | ``--array=[array_spec]``                 | 序列作业                                |
 +------------------------------------------+-----------------------------------------+
 
-这是一个名为\ ``cpu.slurm``\ 的作业脚本，该脚本向cpu队列申请1个节点40核，并在作业完成时通知。在此作业中执行的命令是\ ``/bin/hostname``\ 。
+请将以下脚本中的示例邮箱替换为自己的邮箱。以下 ``cpu.slurm`` 脚本向 cpu 队列申请 1 个节点，在该节点上执行 ``/bin/hostname`` ，并在作业完成时发送通知。``-N 1`` 只指定节点数，不代表申请了该节点的全部 CPU。
 
 .. code:: bash
 
@@ -160,10 +162,9 @@ Slurm 具有丰富的参数集。 以下最常用的。
 
    sbatch cpu.slurm
 
-``squeue``\ 可用于检查作业状态。用户可以在作业执行期间通过SSH登录到计算节点。输出将实时更新到文件[jobid]
-.out和[jobid] .err。
+使用 ``squeue`` 检查作业状态。标准输出和错误信息分别写入提交目录下的 ``作业号.out`` 和 ``作业号.err`` ，文件名中的 ``%j`` 会被替换为作业号。
 
-这里展示一个更复杂的作业要求，其中将启动80个进程，每台主机40个进程。
+以下脚本片段申请 80 个任务的资源，每个节点 40 个任务。``sbatch`` 只运行一份批处理脚本，多进程程序需在脚本中另行启动。
 
 .. code:: bash
 
@@ -171,6 +172,7 @@ Slurm 具有丰富的参数集。 以下最常用的。
 
    #SBATCH --job-name=LINPACK
    #SBATCH --partition=cpu
+   #SBATCH -N 2
    #SBATCH -n 80
    #SBATCH --ntasks-per-node=40
    #SBATCH --mail-type=end
@@ -178,7 +180,7 @@ Slurm 具有丰富的参数集。 以下最常用的。
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
-以下作业请求4张GPU卡，其中1个CPU进程管理1张GPU卡。
+以下脚本片段在单个节点上申请 4 个任务和 4 张 GPU 卡。任务与 GPU 的对应关系还需在启动程序时设置。
 
 .. code:: bash
 
@@ -186,6 +188,7 @@ Slurm 具有丰富的参数集。 以下最常用的。
 
    #SBATCH --job-name=GPU_HPL
    #SBATCH --partition=dgx2
+   #SBATCH -N 1
    #SBATCH -n 4
    #SBATCH --ntasks-per-node=4
    #SBATCH --gres=gpu:4
@@ -194,30 +197,30 @@ Slurm 具有丰富的参数集。 以下最常用的。
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
 
-以下作业启动一个3任务序列（从0到2），每个任务需要1个CPU内核。关于集群上的Python，您可以查阅我们的\ `Python文档 <https://docs.hpc.sjtu.edu.cn/app/compilers_and_languages/python.html>`__\ 。
+以下作业启动一个3任务序列（从0到2），每个任务需要1个CPU内核。请先在提交目录准备 ``vec_0.py``、``vec_1.py`` 和 ``vec_2.py``，将 ``YOUR_ENV_NAME`` 换成已有的 Conda 环境名，并替换示例邮箱。关于集群上的Python，您可以查阅我们的\ `Python文档 <https://docs.hpc.sjtu.edu.cn/app/compilers_and_languages/python.html>`__\ 。
 
 .. code:: bash
 
    #!/bin/bash
 
    #SBATCH --job-name=python_array
+   #SBATCH --partition=cpu
    #SBATCH --mail-user=YOU@MAIL.COM
    #SBATCH --mail-type=ALL
    #SBATCH --ntasks=1
    #SBATCH --time=00:30:00
    #SBATCH --array=0-2
    #SBATCH --output=python_array_%A_%a.out
-   #SBATCH --output=python_array_%A_%a.err
+   #SBATCH --error=python_array_%A_%a.err
 
-   module load miniconda2/4.6.14-gcc-4.8.5
+   module load miniconda3
+   source activate YOUR_ENV_NAME || exit 1
 
-   source activate YOUR_ENV_NAME
-
-   echo "SLURM_JOBID: " $SLURM_JOBID
+   echo "SLURM_JOB_ID: " "$SLURM_JOB_ID"
    echo "SLURM_ARRAY_TASK_ID: " $SLURM_ARRAY_TASK_ID
    echo "SLURM_ARRAY_JOB_ID: " $SLURM_ARRAY_JOB_ID
 
-   python < vec_${SLURM_ARRAY_TASK_ID}.py
+   python "vec_${SLURM_ARRAY_TASK_ID}.py"
 
 ``srun`` 和 ``salloc``  交互式作业
 ---------------------------------------
@@ -226,21 +229,25 @@ Slurm 具有丰富的参数集。 以下最常用的。
 
 .. code:: bash
 
-   $ srun -N 1 -n 4 -p cpu hostname
+   $ srun -N 1 -n 1 -p cpu hostname
    cas006
 
 启动远程主机bash终端：
 
 .. code:: bash
 
-   srun -p cpu -n 4 --pty /bin/bash
+   srun -p cpu -N 1 -n 1 -c 4 --pty /bin/bash
 
-或者，可以通过\ ``salloc``\ 请求资源，然后在获取节点后登录到计算节点：
+使用 ``exit`` 退出交互式作业即可释放资源。
+
+也可以用 ``salloc`` 申请资源。等待分配成功后，在分配的会话中通过 ``srun`` 进入计算节点：
 
 .. code:: bash
 
-   salloc -N 1 -n 4 -p cpu
-   ssh casxxx
+   salloc -N 1 -n 1 -c 4 -p cpu
+   srun -N 1 -n 1 -c 4 --pty /bin/bash
+
+先用 ``exit`` 退出计算节点上的 Bash，再用 ``exit`` 结束 ``salloc`` 会话，释放所申请的资源。
 
 ``scontrol``: 查看和修改作业参数
 
@@ -253,11 +260,16 @@ Slurm 具有丰富的参数集。 以下最常用的。
 +-----------------------------------+-----------------------------------+
 | scontrol release JOB_ID           | 恢复JOB_ID                        |
 +-----------------------------------+-----------------------------------+
-| scontrol update dependency=JOB_ID | 添加作业依赖性                    |
-|                                   | ，以便仅在JOB_ID完成后才开始作业  |
-+-----------------------------------+-----------------------------------+
 
 scontrol hold 命令可使排队中尚未运行的作业暂停被分配运行，被挂起的作业将不被执行。scontrol release 命令可取消挂起。
+
+为尚未运行且没有其他依赖的作业 1235 设置依赖，使其在作业 1234 结束后才能启动。请将两个作业号替换为实际值。
+
+.. code:: bash
+
+   scontrol update JobId=1235 Dependency=afterany:1234
+
+若要求作业 1234 成功完成，请改用 ``afterok:1234`` 。
 
 ``sacct`` 查看作业记录
 
@@ -267,15 +279,15 @@ Slurm                       功能
 ``sacct -l``                查看详细的帐户作业信息
 ``sacct --states=R``        查看具有特定状态的作业的帐号作业信息
 ``sacct -S YYYY-MM-DD``     在指定时间后选择处于任意状态的作业
-``sacct --format=“LAYOUT”`` 使用给定的LAYOUT自定义sacct输出
+``sacct -o JobID,State``    自定义输出字段
 ``sacct --help``            查看所有选项
 =========================== ====================================
 
-默认情况下，sacct显示过去 **24小时** 的帐号作业信息。
+不带参数运行 ``sacct`` 时，默认查询时间范围为当天零点至现在。查询最近 24 小时，请显式指定起始时间。
 
 .. code:: bash
 
-   $ sacct
+   $ sacct -S now-24hours
 
 查看更多的信息：
 
@@ -283,7 +295,7 @@ Slurm                       功能
 
    $ sacct --format=jobid,jobname,account,partition,ntasks,alloccpus,elapsed,state,exitcode -j 3224
 
-查看平均作业内存消耗和最大内存消耗：
+查看各作业步的 ``AveRSS`` 和 ``MaxRSS`` 。它们分别反映该步各任务的平均和最大常驻内存，不能把 ``MaxRSS`` 当作整个作业的内存总量。
 
 .. code:: bash
 
@@ -299,13 +311,14 @@ Slurm                  功能
 $SLURM_JOB_ID          作业ID
 $SLURM_JOB_NAME        作业名
 $SLURM_JOB_PARTITION   队列的名称
-$SLURM_NTASKS          进程总数
+$SLURM_NTASKS          任务总数
+$SLURM_CPUS_PER_TASK   每个任务请求的 CPU 数
 $SLURM_NTASKS_PER_NODE 每个节点请求的任务数
 $SLURM_JOB_NUM_NODES   节点数
 $SLURM_JOB_NODELIST    节点列表
 $SLURM_LOCALID         作业中流程的节点本地任务ID
 $SLURM_ARRAY_TASK_ID   作业序列中的任务ID
-$SLURM_SUBMIT_DIR      工作目录
+$SLURM_SUBMIT_DIR      提交作业时所在的目录
 $SLURM_SUBMIT_HOST     提交作业的主机名
 ====================== ==========================
 

@@ -47,11 +47,11 @@ OpenMP 示例
    $ module load gcc 
    $ gcc -fopenmp omp_hello.c -o omphello
 
-在本地运行4线程应用程序
+在计算节点测试4线程应用程序
 
 .. code:: bash
 
-   $ export OMP_NUM_THREADS=4 && ./omphello
+   $ OMP_NUM_THREADS=4 srun -p cpu -N 1 -n 1 -c 4 ./omphello
 
 准备一个名为ompgcc.slurm的作业脚本
 
@@ -63,15 +63,15 @@ OpenMP 示例
    #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
-   #SBATCH -n 8
-   #SBATCH --ntasks-per-node=8
+   #SBATCH --ntasks=1
+   #SBATCH --cpus-per-task=8
 
    ulimit -l unlimited
    ulimit -s unlimited
 
    module load gcc
 
-   export OMP_NUM_THREADS=8
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
    ./omphello
 
 提交到SLURM
@@ -88,11 +88,11 @@ OpenMP 示例
    $ module load intel 
    $ icc -fopenmp omp_hello.c -o omphello
 
-在本地运行4线程应用程序
+在计算节点测试4线程应用程序
 
 .. code:: bash
 
-   $ export OMP_NUM_THREADS=4 && ./omphello
+   $ OMP_NUM_THREADS=4 srun -p cpu -N 1 -n 1 -c 4 ./omphello
 
 准备一个名为ompicc.slurm的作业脚本
 
@@ -104,14 +104,14 @@ OpenMP 示例
    #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
-   #SBATCH -n 8
-   #SBATCH –-ntasks-per-node=8
+   #SBATCH --ntasks=1
+   #SBATCH --cpus-per-task=8
    ulimit -l unlimited
    ulimit -s unlimited
 
    module load intel
 
-   export OMP_NUM_THREADS=8
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
    ./omphello
 
 提交到SLURM
@@ -296,7 +296,8 @@ MPI+OpenMP混合示例
    #SBATCH --partition=cpu
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
-   #SBAkCH --ntasks-per-node=1
+   #SBATCH --ntasks-per-node=1
+   #SBATCH --cpus-per-task=40
    #SBATCH --exclusive
    #SBATCH --time=00:01:00 
 
@@ -305,8 +306,8 @@ MPI+OpenMP混合示例
 
    module load gcc/8.3.0-gcc-4.8.5 openmpi/3.1.5-gcc-9.2.0
 
-   export OMP_NUM_THREADS=40
-   srun --mpi=pmi2 ./hybridmpi
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+   srun --cpus-per-task="$SLURM_CPUS_PER_TASK" --mpi=pmi2 ./hybridmpi
 
 使用ICC编译
 ~~~~~~~~~~~
@@ -327,6 +328,7 @@ MPI+OpenMP混合示例
    #SBATCH --output=%j.out
    #SBATCH --error=%j.err
    #SBATCH --ntasks-per-node=1
+   #SBATCH --cpus-per-task=40
    #SBATCH --exclusive
    #SBATCH --time=00:01:00 
 
@@ -339,8 +341,8 @@ MPI+OpenMP混合示例
    export I_MPI_PMI_LIBRARY=/usr/lib64/libpmi.so
    export I_MPI_FABRICS=shm:ofi
 
-   export OMP_NUM_THREADS=40
-   srun ./hybridmpi
+   export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+   srun --cpus-per-task="$SLURM_CPUS_PER_TASK" ./hybridmpi
 
 将作业提交到4个计算节点上
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -370,7 +372,7 @@ CUDA示例
    #define IDX2C(i,j,ld) (((j)*(ld))+(i))
 
    static __inline__ void modify (cublasHandle_t handle, float *m, int ldm, int n, int p, int q, float alpha, float beta){
-       cublasSscal (handle, n-p, &alpha, &m[IDX2C(p,q,ldm)], ldm);
+       cublasSscal (handle, n-q, &alpha, &m[IDX2C(p,q,ldm)], ldm);
        cublasSscal (handle, ldm-p, &beta, &m[IDX2C(p,q,ldm)], 1);
    }
 
@@ -470,17 +472,15 @@ CUDA示例
 通过sbatch运行Intel LINPACK
 ----------------------------
 
-假如在多节点运行MPI作业，首先准备执行文件并输入数据：
+请先在空目录中准备可执行文件和配置文件。以下命令使用新目录，若已有同名目录，请检查原有内容并换用新的目录名。确认两份文件均复制成功后再继续。
 
 .. code:: bash
 
-   $ cd ~/tmp
-   $ cp /lustre/usr/samples/LINPACK/64/xhpl_intel64 .
-   $ cp /lustre/usr/samples/LINPACK/64/HPL.dat .
+   mkdir ~/hpl-example && cd ~/hpl-example &&
+       cp /lustre/usr/samples/LINPACK/64/xhpl_intel64 /lustre/usr/samples/LINPACK/64/HPL.dat .
 
-然后，准备一个的作业脚本linpack.sh。
-在此脚本中，我们请求cpu分区上的64个内核，每个节点16个内核。
-请注意，MPI作业是通过srun（不是mpirun）启动的。
+在该目录下编写作业脚本 ``linpack.sh`` 。本例每个 MPI 任务使用一个 CPU，限制每进程的线程数。
+下方脚本向 cpu 队列申请 80 个 MPI 任务，每个节点 40 个任务，并通过 ``srun`` 启动程序。提交前请核对 ``HPL.dat`` 中的进程网格。若希望每次测试都使用全部进程，需满足 ``P × Q = 80`` 。
 
 .. code:: bash
 
@@ -504,6 +504,8 @@ CUDA示例
    export I_MPI_FABRICS=shm:ofi
    export I_MPI_DEBUG=100
 
+   export OMP_NUM_THREADS=1
+   export MKL_NUM_THREADS=1
    srun ./xhpl_intel64
 
 最后，将作业提交到SLURM.
@@ -513,20 +515,19 @@ CUDA示例
    $ sbatch linpack.sh
    Submitted batch job 358
 
-我们可以附加到正在运行的任务，并观察其STDOUT和STDERR：
+以下命令中的 ``358`` 是示例作业号，请替换为本人实际作业号。可以用 ``sattach`` 查看正在运行的作业步 ``0`` 的输出，按 ``Ctrl+C`` 结束查看。
 
 .. code:: bash
 
    $ sattach 358.0
-   $ CTRL-C
 
 我们可以查看作业输出文件：
 
 .. code:: bash
 
-   $ tail -f /lustre/home/hpc-jianwen/tmp/358.out
+   $ tail -f 358.out
 
-停止工作：
+仅当需要取消该作业时执行以下命令：
 
 .. code:: bash
 
