@@ -11,72 +11,112 @@ IO500测试涵盖了多个存储和I/O方面的性能指标，包括：
 1. MDtest：用于测试元数据（Metadata）操作性能，例如文件和目录的创建和删除。
 2. IOR：用于测试大文件读取和写入性能。
 3. Find：用于测试查找文件性能，例如通过文件名或通配符搜索文件。
-4. HDF5 IOR：用于测试HDF5格式数据的读取和写入性能。
-5. IOR-Easy：用于测试简化操作的大文件读取和写入性能。
 
 IO500的目标是提供一个全面的性能测试套件，以帮助评估存储系统在大规模高性能计算环境中的性能。它不仅仅是一个性能测量工具，还提供了一种标准化方法，使不同系统的性能可以进行比较。这对于研究人员、工程师和系统管理员来说非常有价值，因为它有助于确定哪种存储架构和配置对于特定的计算工作负载是最有效的。
 
 编译安装 
 ~~~~~~~~~~~~
-以思源一号集群为例 下载io500源码
-执行prepare.sh将编译安装io500所需要的软件依赖
+以思源一号集群为例，在工作目录下申请交互式作业。下文以 ``io500-sc23`` 为例。
 
-::
+.. code:: bash
 
-   srun -n 1 -p 64c512g --pty /bin/bash
+   srun -N 1 -n 1 -c 2 -p 64c512g --pty /bin/bash
+
+进入计算节点后，在没有同名目录的位置下载源码。确认下载成功后再进行编译。
+
+.. code:: bash
+
    module load oneapi
-   git clone https://github.com/IO500/io500.git -b io500-sc23
-   cd io500
+   git clone -b io500-sc23 https://github.com/IO500/io500.git && cd io500
+
+``prepare.sh`` 会下载并编译依赖和 IO500。请先运行 ``nproc`` 检查可见核数。若超过申请的 2 核，将脚本中的 ``MAKE="make -j$(nproc)"`` 改为 ``MAKE="make -j2"``，再执行：
+
+.. code:: bash
+
    ./prepare.sh
 
-修改io500.sh
-~~~~~~~~~~~~~~
+确认编译成功后，执行 ``exit`` 退出交互式作业。
 
-修改现有的io500.sh脚本以包含调度程序所需的信息。由于io500测试需要大量存储空间，下面仅以1节点，2核心作为io500使用示例参考，提供足够的执行时间（通常
-2 小时足以完整运行）并根据需要调整保留的资源。
-注意：如果需要对集群进行整体评测需要增加节点数以及核心数，io500榜单常见节点数为10节点及以上。
+先检查参数
+~~~~~~~~~~~~
 
-::
+回到登录节点的原工作目录，执行 ``cd io500`` 进入刚才下载的目录，新建 ``myconfig.ini``。以下配置使用上游 `config-debug-run.ini <https://github.com/IO500/io500/blob/io500-sc23/config-debug-run.ini>`__ 中的 1 秒调试计时，并保留默认的时间戳子目录。请保持 ``drop-caches`` 关闭。即使在 ``--dry-run`` 模式下，启用该选项也会尝试清理系统缓存。
+
+.. code:: ini
+
+   [global]
+   datadir = ./datafiles
+   drop-caches = FALSE
+
+   [debug]
+   stonewall-time = 1
+
+   [ior-easy]
+   transferSize = 2m
+   blockSize = 16m
+
+   [ior-hard]
+   segmentCount = 32
+
+   [mdtest-easy]
+   n = 32
+
+   [mdtest-hard]
+   n = 32
+
+将以下脚本保存为 ``check.slurm``。使用 ``--dry-run`` 预览测试参数。检查作业会占用申请的计算资源并生成输出目录和结果文件，但会跳过基准测试。
+
+.. code:: bash
 
    #!/bin/bash
-   #SBATCH --nodes=1 --ntasks-per-node=2 --exclusive -p 64c512g
+   #SBATCH --nodes=1 --ntasks=2 -p 64c512g
+   module load oneapi
+   mpirun -np 2 ./io500 myconfig.ini --dry-run
+
+在 ``io500`` 目录中提交检查作业，等待其结束后核对输出。
+
+.. code:: bash
+
+   sbatch check.slurm
+
+按需运行小规模测试
+~~~~~~~~~~~~~~~~~~~~
+
+.. warning::
+
+   请先核对容量、文件数配额和平台对共享存储测试的要求。即使只用两个进程，直接采用 ``./io500 --list`` 输出的默认参数仍可能产生大量读写。下文的历史成绩来自正式规模的测试。
+
+以上小规模配置使用两个 MPI 进程，IOR easy 每进程设置 16 MiB，IOR hard 每进程设置 32 段、每段 47008 字节，mdtest easy 和 hard 分别设置每进程 32 个文件。1 秒是调试用的写入计时参数，并非整个作业的时限。
+
+将上游 ``io500.sh`` 开头至 ``function setup()`` 之前的部分替换为以下内容，保留该函数及其后的脚本。请勿将 ``--dry-run`` 追加到 ``sbatch io500.sh myconfig.ini`` 后面。原脚本只把第一个参数作为配置文件传给测试程序，仍会实际运行测试。
+
+.. code:: bash
+
+   #!/bin/bash
+   #SBATCH --nodes=1 --ntasks=2 -p 64c512g
    module load oneapi
 
-   io500_ini="$1"          # You can set the ini file here
+   io500_ini="$1"
    io500_mpirun="mpirun"
    io500_mpiargs="-np 2"
 
-   ......
+确认需要执行实际读写后，在 ``io500`` 目录中提交。
 
-生成ini文件
-~~~~~~~~~~~~
-
-::
-
-   ./io500 --list > myconfig.ini
-
-运行
-~~~~
-
-直接或通过批处理作业提交下面命令
-
-::
+.. code:: bash
 
    sbatch io500.sh myconfig.ini
 
 结果
 ~~~~
 
-结果目录包含带时间戳的输出目录，重复运行相同的 io500
-不会消除以前运行的结果。 每个目录中有两个重要的摘要文件：
+以上配置默认在 ``results`` 下按时间戳保存每次运行的结果。每个子目录中有两个重要的摘要文件：
 
 -  *result_summary.txt* -
    一个简单、人类可读的文件，包含单独的性能测量值和 IO500 分数
 -  *result.txt* - 机器可读的结果摘要
 
-检查结果输出，并验证$resultdir/result_summary.txt
-中的所有结果均未标记为[INVALID]，例如，由于运行时间低于 300
-秒或其他错误。 末尾还必须有 SCORE行，并且不能将其标记为[INVALID] ####
+预览以及将写入计时设为 1 秒的调试作业均不满足标准模式的成绩要求（写入计时应为 300 秒），结果会标记为 ``[INVALID]``，不能用作正式成绩。请检查日志，区分计时不足和实际的运行错误。正式测试需另行规划资源，并检查 ``result_summary.txt`` 中各阶段及 ``SCORE`` 行均无 ``[INVALID]`` 标记。
+
 思源一号测试结果
 ----------------------
 
